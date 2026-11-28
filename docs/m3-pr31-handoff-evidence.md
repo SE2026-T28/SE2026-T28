@@ -1,5 +1,8 @@
 # M3-AUTH PR #31 — Provider Handoff Failure Regression Evidence
 
+> Historical PR #31 evidence. The handoff is wired in PR #32; current
+> integration results and ownership are in `docs/m3-integration-quang.md`.
+
 ## 1. Change under review
 
 - **Base snapshot:** `874f52a03dcab18feb6597d87e5833343d80ab20`

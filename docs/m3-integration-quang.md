@@ -40,10 +40,10 @@ M3 acceptance claim.
   captures the browser Access Token internally without printing it, then checks
   that the same token receives 401 from the API after logout.
 
-## Audit policy proposed for team review
+## Audit policy accepted for the M3 demo
 
 Provider events are synchronous EventEmitter notifications, not awaited hooks.
-The draft uses **best-effort, fail-open** writes: token issuance/revocation and
+The team accepted **best-effort, fail-open** writes for the M3 demo: token issuance/revocation and
 logout proceed if audit storage fails; a fixed operational message signals the
 failure without secret data. The event handler can still lose events on process
 crash and has no durable retry, deduplication or retention. `grant.revoked`
@@ -95,7 +95,11 @@ database had zero user residue and its container stopped. React `npm test` was
 build passed. `npm ci` on both applications reported zero npm audit
 vulnerabilities. The local logs are under `/tmp` and are not part of the PR.
 
-This snapshot does not yet include a durable audit queue or browser cross-browser
-coverage. Do not merge or close M3
-on these results alone; the team must decide
-the audit policy and review the final CI/PR before integration.
+This snapshot does not include a durable audit queue or browser cross-browser
+coverage. Audit rows can be lost if storage fails or the process stops before
+the asynchronous write completes. There is no durable retry or exactly-once
+deduplication; the current bridge emits one server UUID per event and shares an
+interaction UUID only across the exercised login/MFA path. Failed writes emit a
+fixed operational error message without secrets. Retention and read-access
+roles for the audit database are not yet specified by the team and remain an
+acceptance follow-up; this document does not invent defaults.

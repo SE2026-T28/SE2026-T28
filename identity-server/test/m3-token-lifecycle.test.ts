@@ -229,7 +229,7 @@ test("M3: API resource, rotated refresh, revocation and RP logout", async () => 
     assert.equal(ended.headers.get("location"), "http://localhost:5173/");
     await context.drainAudit();
     const logoutAudit = await getPrisma().auditEvent.findFirst({ where: {
-      eventType: "logout.completed", outcome: "success",
+      eventType: "logout.completed", outcome: "success", actorId: registeredUser.user.id,
     } });
     assert.ok(logoutAudit, "Completed Provider logout must produce an audit event");
     const afterLogout = await request(sessionAuth);

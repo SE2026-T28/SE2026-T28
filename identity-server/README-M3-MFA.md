@@ -1,5 +1,12 @@
 # M3-AUTH — Mock MFA module (Nam)
 
+> **Integration status (PR #32, HEAD a8db730):** this README began as the
+> PR #31 handoff. The MFA routes, Prisma integration boundary and audit
+> persistence described below are now wired by the M3 integration branch.
+> Treat statements saying they are “not included” or “not yet wired” as
+> historical handoff notes; use `docs/m3-integration-quang.md` for current
+> behavior and verification evidence.
+
 This is a **local/test-only mock MFA module**. It is not a production second factor. The module deliberately does not modify the shared OIDC Provider interaction router, `prisma/schema.prisma`, generated Prisma Client, `app.ts`, or Provider configuration. Those files overlap with Quang's Provider/token/logout ownership.
 
 ## Files owned by this change

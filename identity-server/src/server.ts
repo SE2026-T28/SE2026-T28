@@ -10,7 +10,8 @@ async function startServer(): Promise<void> {
   // A1: xác nhận PostgreSQL sẵn sàng trước khi nhận request.
   await getPrisma().$connect();
 
-  const server = createApp(config, authenticateUser).listen(config.port, () => {
+  const app = createApp(config, authenticateUser);
+  const server = app.listen(config.port, () => {
     // O1: giữ nguyên thông tin issuer và Discovery.
     console.log(`Identity Server listening at ${config.issuer}`);
     console.log(`Discovery: ${config.issuer}/.well-known/openid-configuration`);
@@ -31,6 +32,7 @@ async function startServer(): Promise<void> {
     server.close((serverError) => {
       void (async () => {
         try {
+          await app.locals.oidcAudit?.drain();
           await disconnectPrisma();
         } catch (error) {
           console.error("Prisma shutdown failed", error);

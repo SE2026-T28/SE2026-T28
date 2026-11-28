@@ -121,7 +121,7 @@ export class PrismaMfaChallengeRepository {
       await tx.$executeRaw`
         UPDATE "mfa_challenges"
         SET "status" = 'SUPERSEDED', "updated_at" = ${input.createdAt}
-        WHERE "user_id" = ${input.userId}::uuid
+        WHERE ("user_id" = ${input.userId}::uuid OR "interaction_uid" = ${input.interactionUid})
           AND "status" IN ('PENDING', 'LOCKED')
       `;
 
