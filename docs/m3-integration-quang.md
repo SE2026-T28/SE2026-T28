@@ -103,3 +103,26 @@ interaction UUID only across the exercised login/MFA path. Failed writes emit a
 fixed operational error message without secrets. Retention and read-access
 roles for the audit database are not yet specified by the team and remain an
 acceptance follow-up; this document does not invent defaults.
+
+## F-04: late refresh and logout
+
+Review finding F-04 (a refresh response arriving after the client's bounded logout
+wait, so the client revokes and ends the session with a stale RT1/id_token1) is
+covered by `identity-server/test/m3-f04-late-refresh-logout.test.ts` against the
+real Provider and PostgreSQL. The Provider now sets `expiresWithSession: () => true`
+so every token, including `offline_access` Refresh Tokens, is bound to the Provider
+session. Results: T1 revoking only the consumed RT1 kills RT2/AT2 PASS; T2 full
+logout sequence with stale tokens PASS; T3 revocation fails, end_session alone kills
+RT2/AT2 PASS; T4 no refresh, revocation fails, end_session alone kills RT1/AT1 PASS;
+T5 "No, stay signed in" also revokes the client grant PASS; T6 abandoned
+confirmation leaves tokens alive PASS (pins the residual risk below). Mutation check:
+with the `expiresWithSession` line removed, T3, T4 and T5 fail and T1, T2, T6 pass.
+Backend count after F-04: 243/243 (isolated harness, all stages PASS); React 187/187.
+The 237/237 figure above is historical and unchanged.
+
+Residual risk: the `local_only` path (Provider unreachable) and an abandoned
+confirmation page revoke nothing. A Refresh Token can be chained until the Provider
+session or grant ends, because the fixed 3600-second `RefreshToken` TTL is renewed on
+each rotation and so removes any absolute cap for the SPA; this is a follow-up. A
+completed logout after a successful client revocation may record a second
+`token.revoked` audit row (known duplicate, no deduplication).
