@@ -1,5 +1,10 @@
 # S3 Security and Integration Test Matrix
 
+> Historical PR #29 snapshot: the 215/215 result and BLOCKED rows below describe
+> that branch before M3 integration. For the integrated branch and current
+> evidence, see [m3-integration-quang.md](m3-integration-quang.md). Do not use
+> these historical BLOCKED labels as the status of PR #32.
+
 Owner Phuong, Issue #26. Baseline `e82690228e2c6a1713f486dcb4f3dd82bcc43544` on `codex/s1-protected-profile`, after local S1 commit `c650ed3` and S2 commit `e826902`. This stage adds tests and evidence on existing code. Production, schema, shared helpers and harness behavior remain unchanged.
 
 ## Spec and evidence rules

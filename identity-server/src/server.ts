@@ -3,6 +3,7 @@ import { readConfig } from "./config.js";
 import { disconnectPrisma, getPrisma } from "./db/prisma.js";
 import { authenticateUser } from "./users/authentication.js";
 import { cleanupExpiredOidcArtifacts } from "./oidc/postgres-adapter.js";
+import { drainAuditBeforeDisconnect } from "./audit/shutdown.js";
 
 async function startServer(): Promise<void> {
   const config = readConfig();
@@ -32,10 +33,9 @@ async function startServer(): Promise<void> {
     server.close((serverError) => {
       void (async () => {
         try {
-          await app.locals.oidcAudit?.drain();
-          await disconnectPrisma();
+          await drainAuditBeforeDisconnect(() => app.locals.oidcAudit?.drain() ?? Promise.resolve(), disconnectPrisma);
         } catch (error) {
-          console.error("Prisma shutdown failed", error);
+          console.error("Identity Server shutdown failed", error);
           process.exitCode = 1;
         }
 

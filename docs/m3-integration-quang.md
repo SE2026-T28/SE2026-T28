@@ -103,3 +103,17 @@ interaction UUID only across the exercised login/MFA path. Failed writes emit a
 fixed operational error message without secrets. Retention and read-access
 roles for the audit database are not yet specified by the team and remain an
 acceptance follow-up; this document does not invent defaults.
+
+## PR #32 review follow-up
+
+R-01 now has a Provider HTTP regression: after user A receives a pending MFA
+challenge, removing the browser binding exposes the login form on the same
+interaction; user B logs in and receives a new challenge. The test checks HTTP
+200, the old row `SUPERSEDED` and the new row `PENDING`. F-05 has a shutdown
+test that holds an audit write pending and verifies the DB disconnect happens
+only after drain; disconnect is still attempted if drain rejects. The historical
+PR #29 S3 matrix is labeled as such, and `docs/ci.md` now describes the actual
+scoped dependency override. Docker PostgreSQL isolated harness on this
+follow-up: backend 238/238, safety 7/7, fixture suites 11/11 each, headers
+2/2, no remaining users; separate shutdown tests 2/2 PASS. PR #33 adds the
+F-04 Provider regression on its own branch and has been reviewed separately.

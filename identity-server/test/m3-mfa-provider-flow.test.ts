@@ -173,3 +173,94 @@ test("M3 password login requires a bound, one-time MFA challenge before Provider
     }
   }
 });
+
+test("M3 replacing a pending MFA challenge on one interaction with another user never returns 500", async () => {
+  const previous = {
+    enabled: process.env.MFA_MOCK_ENABLED,
+    demo: process.env.MFA_DEMO_CODE_ENABLED,
+    pepper: process.env.MFA_CODE_PEPPER,
+  };
+  process.env.MFA_MOCK_ENABLED = "true";
+  process.env.MFA_DEMO_CODE_ENABLED = "true";
+  process.env.MFA_CODE_PEPPER = randomBytes(32).toString("hex");
+  let context: Awaited<ReturnType<typeof createIntegrationTestContext>> | undefined;
+  try {
+    context = await createIntegrationTestContext(authenticateUser);
+    const issuer = context.baseUrl;
+    const password = "m3-cross-user-mfa-fixture";
+    const register = async () => {
+      const email = context!.fixtures.email();
+      const response = await context!.fixtures.track(() => fetch(`${issuer}/api/users/register`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      }));
+      assert.equal(response.status, 201);
+      const body = await response.json() as { user: { id: string } };
+      return { email, id: body.user.id };
+    };
+    const first = await register();
+    const second = await register();
+    const cookies = new Map<string, string>();
+    const request = async (url: URL | string, init: RequestInit = {}) => {
+      const headers = new Headers(init.headers);
+      headers.set("cookie", [...cookies].map(([name, value]) => `${name}=${value}`).join("; "));
+      const response = await fetch(url, { ...init, headers, redirect: "manual" });
+      for (const header of response.headers.getSetCookie()) {
+        const pair = header.split(";")[0]!;
+        const separator = pair.indexOf("=");
+        if (separator > 0) cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+      }
+      return response;
+    };
+    const auth = new URL(`${issuer}/auth`);
+    for (const [key, value] of Object.entries({
+      client_id: "app04-react-demo", response_type: "code", redirect_uri: "http://localhost:5173/callback",
+      scope: "openid email", state: "m3-replacement", nonce: "m3-replacement-nonce",
+      code_challenge: createHash("sha256").update(randomBytes(32)).digest("base64url"),
+      code_challenge_method: "S256",
+    })) auth.searchParams.set(key, value);
+    const started = await request(auth);
+    assert.equal(started.status, 303);
+    const loginPath = started.headers.get("location");
+    if (!loginPath?.startsWith("/interaction/")) throw new Error("Expected login interaction path");
+    const login = async (email: string) => {
+      const form = await request(new URL(loginPath, issuer));
+      assert.equal(form.status, 200);
+      const csrf = (await form.text()).match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
+      assert.ok(csrf);
+      return request(new URL(`${loginPath}/login`, issuer), {
+        method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ email, password, csrf }),
+      });
+    };
+    const firstMfa = await login(first.email);
+    assert.equal(firstMfa.status, 200);
+    assert.match(await firstMfa.text(), /Xác minh MFA/);
+    const interactionUid = loginPath.split("/")[2]!;
+    const oldChallenge = await getPrisma().$queryRaw<Array<{ id: string; status: string }>>`
+      SELECT "id", "status" FROM "mfa_challenges"
+      WHERE "interaction_uid" = ${interactionUid} AND "user_id" = ${first.id}::uuid
+    `;
+    assert.equal(oldChallenge.length, 1);
+    assert.equal(oldChallenge[0]!.status, "PENDING");
+
+    // A lost MFA binding cookie exposes the login form again on the same Provider interaction.
+    cookies.delete("app04_mfa_browser");
+    const secondMfa = await login(second.email);
+    assert.equal(secondMfa.status, 200, "Replacing the challenge must not violate the unique interaction index");
+    assert.match(await secondMfa.text(), /Xác minh MFA/);
+    const rows = await getPrisma().$queryRaw<Array<{ user_id: string; status: string }>>`
+      SELECT "user_id", "status" FROM "mfa_challenges" WHERE "interaction_uid" = ${interactionUid}
+    `;
+    assert.equal(rows.length, 2);
+    assert.equal(rows.find(row => row.user_id === first.id)?.status, "SUPERSEDED");
+    assert.equal(rows.find(row => row.user_id === second.id)?.status, "PENDING");
+  } finally {
+    await context?.close();
+    for (const [name, value] of Object.entries({ MFA_MOCK_ENABLED: previous.enabled,
+      MFA_DEMO_CODE_ENABLED: previous.demo, MFA_CODE_PEPPER: previous.pepper })) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
