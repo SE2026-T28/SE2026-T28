@@ -22,7 +22,7 @@ The scopes array must have the standard Array prototype and only its length and 
 | token.revoked | tokenType (access_token/refresh_token), revocationConfirmed (boolean) |
 | logout.completed | sessionEnded (boolean) |
 
-Success/failure confirmation booleans, if supplied, must match outcome. Successful logout does not set revocationConfirmed and must not emit token.revoked by inference. Omit unavailable metadata rather than manufacture a confirmation.
+Success/failure confirmation booleans, if supplied, must match outcome. Provider logout now revokes the client grant (`revoke()` emits `grant.revoked`), which `src/audit/oidc-events.ts` records as `token.revoked` success with `revocationConfirmed: true` and no `tokenType`. When the client's revocation request already removed the grant, logout may still record a second `token.revoked` row because the Provider emits regardless; this is a known duplicate with no deduplication, consistent with the accepted best-effort policy. The `logout.completed` event itself carries no revocation flag. Omit unavailable metadata rather than manufacture a confirmation.
 
 The exported `AuditRecorder` resolves to `{ ok: true, eventId }`, `{ ok: false, error: 'invalid_event' }` or `{ ok: false, error: 'write_failed' }`. Validation happens before persistence. Dependency errors, messages and input are never logged or returned. Valid metadata is copied before asynchronous persistence. A successful result confirms database insertion only. There is no automatic retry or deduplication; callers must check the result.
 
@@ -30,7 +30,7 @@ The exported `AuditRecorder` resolves to `{ ok: true, eventId }`, `{ ok: false, 
 
 Nam calls `recordAuditEvent` after the final login or MFA outcome is known. Unknown-user login failures have actorId null. Do not emit login.success merely because password verification passed when an MFA requirement still applies. Use a newly generated correlation UUID for the attempt; pass neither form UID nor CSRF token.
 
-Quang calls the same recorder after actual token issuance, revocation outcome and completed Provider logout. Pass only IDs and the metadata fields above. RP logout alone provides no token-revocation evidence. The token contract, Provider hooks and adapter remain owned by Quang.
+Quang calls the same recorder after actual token issuance, revocation outcome and completed Provider logout. Pass only IDs and the metadata fields above. Completed RP logout revokes the client grant (see above), so it can yield a `token.revoked` row from the Provider event hook. The token contract, Provider hooks and adapter remain owned by Quang.
 
 Example caller contract (not wired into other owners' modules in this change)
 

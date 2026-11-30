@@ -41,7 +41,7 @@ Kết quả phải có `issuer` bằng `http://localhost:3000`, cùng `authoriza
 | Scopes | `openid profile email` |
 | CORS origin | `http://localhost:5173` |
 
-M3 thêm `api:read offline_access`, `resource` mặc định local là `http://localhost:3000/api`, Access Token 300 giây và Refresh Token 3600 giây. Client phải gửi `resource` trong authorization, code exchange và refresh, đồng thời yêu cầu consent rõ ràng khi xin `offline_access`. Xem [hợp đồng M3](../docs/m3-token-logout-contract.md) để nối React và protected API. **Bắt buộc** cấu hình `OIDC_COOKIE_KEYS` (một hoặc nhiều khóa 32 byte hex, phân cách dấu phẩy) và `OIDC_ADAPTER_KEY` (khóa 32 byte hex khác) trước khi chạy server; server từ chối khởi động nếu thiếu. Giữ ổn định cả hai khóa qua restart. Không commit các khóa này.
+M3 thêm `api:read offline_access`, `resource` mặc định local là `http://localhost:3000/api`, Access Token 300 giây và Refresh Token 3600 giây. Client phải gửi `resource` trong authorization, code exchange và refresh, đồng thời yêu cầu consent rõ ràng khi xin `offline_access`. Xem [hợp đồng M3](../docs/m3-token-logout-contract.md) để nối React và protected API. Token gắn với phiên Provider (`expiresWithSession: () => true`); hoàn tất RP logout thu hồi grant của client. **Bắt buộc** cấu hình `OIDC_COOKIE_KEYS` (một hoặc nhiều khóa 32 byte hex, phân cách dấu phẩy) và `OIDC_ADAPTER_KEY` (khóa 32 byte hex khác) trước khi chạy server; server từ chối khởi động nếu thiếu. Giữ ổn định cả hai khóa qua restart. Không commit các khóa này.
 
 React client không có `client_secret`. Mỗi máy có thể sửa `.env` local, nhưng issuer, port và các URL client phải khớp nhau. Nếu TV3 đổi callback/origin, cập nhật cả provider, client và tài liệu trong cùng thay đổi.
 

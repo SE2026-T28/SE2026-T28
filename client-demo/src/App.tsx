@@ -22,7 +22,7 @@ export const PROFILE_MESSAGES = {
 } as const;
 
 export const LOGOUT_WARNING =
-  "Token revocation failed: access tokens already issued may stay valid for up to 300 seconds.";
+  "Token revocation failed. Signing out at the identity provider normally ends this session's tokens as well; if it did not, issued access tokens stay valid for up to 300 seconds and a refresh token can keep being renewed until the identity provider session ends.";
 export const LOGOUT_CLEAR_FAILED =
   "Logout failed: the local session could not be cleared on this device, so you may still be signed in. Close this tab or clear site data, then try again.";
 export const LOGOUT_LOCAL_ONLY =

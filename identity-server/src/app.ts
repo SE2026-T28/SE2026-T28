@@ -75,6 +75,10 @@ export function createApp(config: AppConfig, authenticateUser?: AuthenticateUser
     adapter: name => new PostgresOidcAdapter(name, config.adapterKey),
     ttl: { AccessToken: 300, RefreshToken: 3600 },
     rotateRefreshToken: true,
+    // SPA tokens must die with the Provider session: the default exempts offline_access, so a
+    // confirmed RP logout would leave the grant (and RT) usable if the client's revocation failed.
+    // Refresh tokens are still issued for offline_access, but bound to the session.
+    expiresWithSession: () => true,
     // Keep oidc-provider 9.12.2's default policy: direct AT revocation does
     // not revoke the whole Grant. The callback runs after token.destroy().
     revokeGrantPolicy(ctx) {

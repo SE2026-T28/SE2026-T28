@@ -116,4 +116,36 @@ PR #29 S3 matrix is labeled as such, and `docs/ci.md` now describes the actual
 scoped dependency override. Docker PostgreSQL isolated harness on this
 follow-up: backend 238/238, safety 7/7, fixture suites 11/11 each, headers
 2/2, no remaining users; separate shutdown tests 2/2 PASS. PR #33 adds the
-F-04 Provider regression on its own branch and has been reviewed separately.
+F-04 Provider regression and was reviewed separately before integration.
+
+## F-04: late refresh and logout
+
+Review finding F-04 (a refresh response arriving after the client's bounded logout
+wait, so the client revokes and ends the session with a stale RT1/id_token1) is
+covered by `identity-server/test/m3-f04-late-refresh-logout.test.ts` against the
+real Provider and PostgreSQL. The Provider now sets `expiresWithSession: () => true`
+so every token, including `offline_access` Refresh Tokens, is bound to the Provider
+session. Results: T1 revoking only the consumed RT1 kills RT2/AT2 PASS; T2 full
+logout sequence with stale tokens PASS; T3 revocation fails, end_session alone kills
+RT2/AT2 PASS; T4 no refresh, revocation fails, end_session alone kills RT1/AT1 PASS;
+T5 "No, stay signed in" also revokes the client grant PASS; T6 abandoned
+confirmation leaves tokens alive PASS (pins the residual risk below). Mutation check:
+with the `expiresWithSession` line removed, T3, T4 and T5 fail and T1, T2, T6 pass.
+Backend count after F-04: 243/243 (isolated harness, all stages PASS); React 187/187.
+The 237/237 figure above is historical and unchanged.
+
+Integration check after combining PR #33 with PR #32: isolated PostgreSQL
+backend 246/246, safety 7/7, fixture suites 11/11 twice, headers 2/2,
+remaining users 0; React 187/187 and production build PASS. Opt-in Chrome E2E
+PASS for password → MFA → consent → callback → profile → revoke → RP logout.
+With `expiresWithSession`, a Refresh Token carrying `offline_access` expires
+when its Provider session ends; the user must authenticate again. The late
+refresh regression models an outstanding response at logout, not a real
+five-second network delay.
+
+Residual risk: the `local_only` path (Provider unreachable) and an abandoned
+confirmation page revoke nothing. A Refresh Token can be chained until the Provider
+session or grant ends, because the fixed 3600-second `RefreshToken` TTL is renewed on
+each rotation and so removes any absolute cap for the SPA; this is a follow-up. A
+completed logout after a successful client revocation may record a second
+`token.revoked` audit row (known duplicate, no deduplication).
