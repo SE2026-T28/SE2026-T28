@@ -43,18 +43,29 @@ M3 acceptance claim.
 ## Audit policy accepted for the M3 demo
 
 Provider events are synchronous EventEmitter notifications, not awaited hooks.
-The team accepted **best-effort, fail-open** writes for the M3 demo: token issuance/revocation and
-logout proceed if audit storage fails; a fixed operational message signals the
-failure without secret data. The event handler can still lose events on process
-crash and has no durable retry, deduplication or retention. `grant.revoked`
+The team accepted **best-effort, fail-open** writes for the M3 demo: login,
+MFA, token issuance/revocation and logout proceed if audit storage fails; a
+fixed operational message signals the failure without secret data. The event
+handler can still lose events on storage failure or process crash. M3 does not
+require a durable queue, retry, deduplication, exactly-once delivery or
+end-to-end OIDC correlation. `grant.revoked`
 covers Grant revocation, including a live Refresh Token revocation; direct
 Access Token revocation is audited separately after successful HTTP completion.
 Login/MFA events now persist for the exercised password and MFA paths. The
 bridge still uses asynchronous best-effort writes. Correlation is per
 interaction for login/MFA and per event for Provider token/logout hooks; it is
-not yet an end-to-end trace. The team must approve failure policy,
-delivery/retry, correlation ownership and retention/access before claiming
-full M3 audit acceptance.
+not an end-to-end trace.
+
+**Retention and access agreed for the M3 demo:** retain audit rows for 30 days
+from `occurred_at`; an authorized DB administrator performs cleanup manually.
+This is an operational policy, not an automatic deletion job in this branch.
+Only the team lead and authorized DB administrators may read audit records.
+Only the backend, through the audit recorder, may write them; an authorized DB
+administrator may delete them under the retention policy. The React client has
+no audit-log access. These role limits require deployment/database permissions
+outside this integration branch; the current code does not enforce team-member
+identity or run scheduled cleanup. The policy applies to the M3 demo only and
+is not a production audit guarantee.
 
 ## Verification
 
@@ -100,9 +111,9 @@ coverage. Audit rows can be lost if storage fails or the process stops before
 the asynchronous write completes. There is no durable retry or exactly-once
 deduplication; the current bridge emits one server UUID per event and shares an
 interaction UUID only across the exercised login/MFA path. Failed writes emit a
-fixed operational error message without secrets. Retention and read-access
-roles for the audit database are not yet specified by the team and remain an
-acceptance follow-up; this document does not invent defaults.
+fixed operational error message without secrets. The 30-day manual cleanup and
+database access controls above are assigned operational responsibilities; their
+execution in a deployed environment has not been verified by these tests.
 
 ## PR #32 review follow-up
 
