@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { getPrisma } from "../src/db/prisma.js";
-import { createMfaChallengeService, type MfaAuditEvent } from "../src/mfa/service.js";
+import { createMfaChallengeService, MFA_CHALLENGE_TTL_MS, type MfaAuditEvent } from "../src/mfa/service.js";
 import { MfaRateLimitedError } from "../src/mfa/repository.js";
 import { renderMfaPage } from "../src/mfa/login-page.js";
 import { verifyMfaAndFinishInteraction } from "../src/mfa/interaction-handoff.js";
@@ -348,10 +348,12 @@ test("expired challenge is persisted as EXPIRED and cannot verify", async () => 
 
 test("cleanup expires pending rows and the safe MFA page never exposes hashes", async () => {
   const userId = users[0]!;
-  let now = new Date();
+  // Backdate only this fixture. Advancing a global cleanup clock by five
+  // minutes can expire a concurrent HTTP test's live MFA challenge.
+  let now = new Date(Date.now() - MFA_CHALLENGE_TTL_MS - 1_000);
   const service = makeService({ now: () => now, makeCode: () => "445566" });
   const created = await service.createChallenge(challengeInput(userId, "mfa-cleanup-check-0001"));
-  now = new Date(created.challenge.expiresAt.getTime() + 1);
+  now = new Date();
   const cleanup = await service.cleanupExpired();
   assert.ok(cleanup.expired >= 1);
 
