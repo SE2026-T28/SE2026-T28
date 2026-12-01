@@ -3,6 +3,7 @@ import { readConfig } from "./config.js";
 import { disconnectPrisma, getPrisma } from "./db/prisma.js";
 import { authenticateUser } from "./users/authentication.js";
 import { cleanupExpiredOidcArtifacts } from "./oidc/postgres-adapter.js";
+import { drainAuditBeforeDisconnect } from "./audit/shutdown.js";
 
 async function startServer(): Promise<void> {
   const config = readConfig();
@@ -10,7 +11,8 @@ async function startServer(): Promise<void> {
   // A1: xác nhận PostgreSQL sẵn sàng trước khi nhận request.
   await getPrisma().$connect();
 
-  const server = createApp(config, authenticateUser).listen(config.port, () => {
+  const app = createApp(config, authenticateUser);
+  const server = app.listen(config.port, () => {
     // O1: giữ nguyên thông tin issuer và Discovery.
     console.log(`Identity Server listening at ${config.issuer}`);
     console.log(`Discovery: ${config.issuer}/.well-known/openid-configuration`);
@@ -31,9 +33,9 @@ async function startServer(): Promise<void> {
     server.close((serverError) => {
       void (async () => {
         try {
-          await disconnectPrisma();
+          await drainAuditBeforeDisconnect(() => app.locals.oidcAudit?.drain() ?? Promise.resolve(), disconnectPrisma);
         } catch (error) {
-          console.error("Prisma shutdown failed", error);
+          console.error("Identity Server shutdown failed", error);
           process.exitCode = 1;
         }
 
