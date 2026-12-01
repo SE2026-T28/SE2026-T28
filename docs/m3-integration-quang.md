@@ -129,6 +129,13 @@ follow-up: backend 238/238, safety 7/7, fixture suites 11/11 each, headers
 2/2, no remaining users; separate shutdown tests 2/2 PASS. PR #33 adds the
 F-04 Provider regression and was reviewed separately before integration.
 
+R-04 follow-up: ignored Prisma models now mirror the SQL-managed MFA tables'
+defaults, cascading user relations and ordinary indexes. `migration_lock.toml`
+records PostgreSQL as the migration provider. The owned PostgreSQL harness
+runs a read-only `db:diff` after applying migrations; any proposed schema
+change fails the run. The partial unique indexes and CHECK constraints remain
+SQL-managed and are not represented by these Prisma models.
+
 ## F-04: late refresh and logout
 
 Review finding F-04 (a refresh response arriving after the client's bounded logout

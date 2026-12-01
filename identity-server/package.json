@@ -17,6 +17,7 @@
     "db:migrate": "node scripts/prisma-command.mjs dev",
     "db:deploy": "node scripts/prisma-command.mjs deploy",
     "db:status": "node scripts/prisma-command.mjs status",
+    "db:diff": "node scripts/prisma-command.mjs diff",
     "test:isolated": "node scripts/run-isolated-tests.mjs",
     "pretest": "node scripts/check-test-database.mjs",
     "test": "npm run build && node --test dist/test/*.test.js",

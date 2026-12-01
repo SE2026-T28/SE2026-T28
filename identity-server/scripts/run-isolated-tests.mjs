@@ -101,6 +101,7 @@ try {
   await npmRun(['run', 'test:safety'], env);
   await npmRun(['run', 'db:deploy'], env);
   await npmRun(['run', 'db:deploy'], env);
+  await npmRun(['run', 'db:diff'], env);
   await npmRun(['test'], env);
   console.log('S3 harness: running two fixture/registration suites concurrently.');
   const suite = async () => {
