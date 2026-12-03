@@ -1,6 +1,6 @@
-# APP-04 Identity Server — O1–O5
+# APP-04 Identity Server — integrated M3 demo
 
-Nền TypeScript + Express + `oidc-provider` cho O1–O5. Server công bố Discovery, đăng ký React demo dưới dạng public client và cung cấp interaction login/consent. Xác thực mật khẩu A2–A3 đã nối vào server. M3 lưu Provider artifact trong PostgreSQL và bật refresh, revocation, RP logout; MFA, protected API và React client thuộc các issue tích hợp riêng.
+Nền TypeScript + Express + `oidc-provider` cho OIDC Discovery, login/consent, PostgreSQL persistence, refresh, revocation và RP logout. Nhánh tích hợp của PR #27 đã nối Authentication, mock MFA, Protected API, audit và React demo. Đây là bản demo local/test; xem [checklist M4-OIDC](../docs/m4-oidc-quang.md) để chạy lại và phân biệt bằng chứng với giới hạn còn lại.
 
 ## Chạy local
 
@@ -12,8 +12,13 @@ nvm use
 node --version  # phải là v24.22.0
 cd identity-server
 cp .env.example .env
+# Tạo ba khóa ngẫu nhiên 32 byte hex khác nhau bằng lệnh sau, mỗi lần một khóa:
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+# Điền OIDC_COOKIE_KEYS, OIDC_ADAPTER_KEY và MFA_CODE_PEPPER vào .env.
+# Chỉ dùng database local do bạn sở hữu; tạo database trước khi chạy db:deploy.
 npm ci
-npm test
+npm run db:generate
+npm run db:deploy
 npm run build
 npm start
 ```
@@ -28,7 +33,7 @@ Mở terminal khác để kiểm tra Discovery:
 curl -fsS http://localhost:3000/.well-known/openid-configuration
 ```
 
-Kết quả phải có `issuer` bằng `http://localhost:3000`, cùng `authorization_endpoint`, `token_endpoint`, `jwks_uri` và `code_challenge_methods_supported` có `S256`. `npm test` tự động kiểm tra các trường này. Endpoint chính xác được lấy từ JSON Discovery, không tự đặt path trong client.
+Kết quả phải có `issuer` bằng `http://localhost:3000`, cùng `authorization_endpoint`, `token_endpoint`, `jwks_uri` và `code_challenge_methods_supported` có `S256`. Harness `npm run test:isolated -- --driver=docker` tự động kiểm tra các trường này. Endpoint chính xác được lấy từ JSON Discovery, không tự đặt path trong client.
 
 ## Contract local cho nhóm
 
@@ -45,9 +50,13 @@ M3 thêm `api:read offline_access`, `resource` mặc định local là `http://l
 
 React client không có `client_secret`. Mỗi máy có thể sửa `.env` local, nhưng issuer, port và các URL client phải khớp nhau. Nếu TV3 đổi callback/origin, cập nhật cả provider, client và tài liệu trong cùng thay đổi.
 
-## Giới hạn của O1
+## Giới hạn vận hành
 
 Server dùng PostgreSQL adapter cho OIDC artifacts; payload được mã hóa AES-256-GCM, các lookup ID/index được hash. Signing keys mặc định của `oidc-provider` vẫn chỉ dành cho phát triển; server từ chối `NODE_ENV=production` đến khi có quản lý khóa ký riêng. Giao diện đăng nhập thử nghiệm mặc định của Provider đã tắt. Row artifact hết hạn được dọn mỗi giờ khi server chạy. **Tombstone grant đã thu hồi chưa được tự động dọn:** mỗi grant chỉ tạo một row, nhưng số row tăng theo số grant bị thu hồi. Giữ lại để chặn request ghi token đến muộn; theo dõi `COUNT(*)` và `pg_total_relation_size('oidc_revoked_grants')` khi vận hành. Chỉ triển khai TTL cleanup sau khi nhóm chốt giới hạn thời gian xử lý request và chứng minh không còn khả năng ghi trễ; xóa thủ công khi chưa có bằng chứng này có thể làm sống lại grant.
+
+## Kiểm thử và chạy toàn hệ thống
+
+Không chạy `npm test` trực tiếp với database phát triển. Trong `identity-server/`, chạy `npm run test:isolated -- --driver=docker`: harness tự tạo PostgreSQL 17.11 riêng, kiểm định danh server, deploy migration, so schema, chạy backend/security tests và dọn fixture. Để chạy Chrome E2E, trước tiên chạy `npm ci && npm test && npm run build` trong `client-demo/`, rồi quay lại `identity-server/` chạy `M3_BROWSER_E2E=1 npm run test:isolated -- --driver=docker`. Cần Chrome/Chromium và các dependency browser có sẵn; kết quả browser không được suy ra từ unit tests. Xem [hướng dẫn M4](../docs/m4-oidc-quang.md) để ghi SHA và kết quả nghiệm thu.
 
 Nếu thiếu biến môi trường hoặc issuer/origin không khớp, server dừng với thông báo cấu hình. `.env.example` chỉ chứa giá trị local mẫu, không chứa secret.
 
@@ -65,4 +74,4 @@ Public client bắt buộc PKCE; `plain` và thiếu challenge bị từ chối,
 
 Helmet CSP cho phép `form-action` tới chính Identity Server và đúng `OIDC_CORS_ORIGIN` đã cấu hình. Chrome kiểm tra toàn bộ chuỗi redirect của form login/consent: nếu chỉ cho `'self'`, bước consent có thể hoàn tất ở Provider nhưng callback sang React bị chặn. Test `test/security-headers.test.ts` giữ ràng buộc origin; smoke test browser cần xác nhận consent → callback sau mỗi lần đổi CSP hoặc redirect URI. Không dùng wildcard cho `form-action`.
 
-OIDC state, grant và session dùng PostgreSQL adapter. Signing keys vẫn là development defaults; production tiếp tục bị chặn. Cookie và adapter keys đổi sau restart nếu không được cấu hình. Không lưu mật khẩu hoặc token vào log.
+OIDC state, grant và session dùng PostgreSQL adapter. Signing keys vẫn là development defaults; production tiếp tục bị chặn. Cookie và adapter keys bắt buộc được cấu hình và phải giữ ổn định qua restart. Không lưu mật khẩu hoặc token vào log.
