@@ -57,7 +57,7 @@ test("DB-SAFE-04: direct Prisma migrate deploy also refuses unsafe database in c
 });
 
 test("DB-SAFE-05: controlled Prisma plans lock config and reject every target override", () => {
-  for (const operation of ["generate", "deploy", "status", "dev"]) {
+  for (const operation of ["generate", "deploy", "status", "dev", "diff"]) {
     for (const args of [["--config", "other.ts"], ["--config=other.ts"], ["--schema", "other.prisma"],
       ["--url", "postgresql://localhost/app04"], ["--", "--config", "other.ts"], ["--force-reset"]]) {
       assert.throws(() => prismaPlan(operation, args), /override or unknown arguments/);
@@ -67,6 +67,7 @@ test("DB-SAFE-05: controlled Prisma plans lock config and reject every target ov
   for (const operation of ["push", "execute", "seed", "reset", "unknown"]) assert.throws(() => prismaPlan(operation), /not supported/);
   assert.throws(() => configDatasource(["migrate", "deploy", "--config", "other.ts"], { S3_PRISMA_OPERATION: "deploy" }), /differ from locked plan/);
   assert.throws(() => configDatasource(prismaPlan("dev"), { S3_PRISMA_OPERATION: "dev", S3_DATABASE_MANIFEST: "untrusted" }), /shadow database/);
+  assert.throws(() => configDatasource(prismaPlan("diff"), { S3_PRISMA_OPERATION: "diff" }), /managed test session/);
 });
 
 test("DB-SAFE-06: wrapper overrides and direct db push/execute fail before any engine write", { timeout: 60000 }, () => {

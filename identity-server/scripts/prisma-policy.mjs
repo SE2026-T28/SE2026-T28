@@ -3,7 +3,7 @@ import { assertTestDatabase, assertManagedDatabase, lockedConfig, lockedSchema, 
 
 export function prismaPlan(operation, extra = []) {
   // No pass-through flags: config/schema/URL overrides cannot reach Prisma.
-  const commands = { generate: ['generate'], deploy: ['migrate', 'deploy'], status: ['migrate', 'status'], dev: ['migrate', 'dev'] };
+  const commands = { generate: ['generate'], deploy: ['migrate', 'deploy'], status: ['migrate', 'status'], dev: ['migrate', 'dev'], diff: ['migrate', 'diff', '--from-config-datasource', '--to-schema', lockedSchema, '--exit-code'] };
   if (!commands[operation]) throw new Error('S3 Prisma policy: command not supported (db push/execute/seed/reset are not enabled)');
   if (extra.length && !(operation === 'dev' && extra.length === 2 && extra[0] === '--name' && /^[a-zA-Z0-9_-]{1,80}$/.test(extra[1]))) {
     throw new Error('S3 Prisma policy: override or unknown arguments refused');
@@ -21,6 +21,7 @@ export function configDatasource(args, env = process.env) {
     if (operation === 'dev') throw new Error('S3 Prisma policy: migrate dev/shadow database is not allowed in a test session');
     return assertManagedDatabase(env);
   }
+  if (operation === 'diff') throw new Error('S3 database safety: schema diff requires a managed test session');
   if (operation === 'generate') return 'postgresql://127.0.0.1:1/app04_test'; // generate never accesses DB
   if (env.APP04_ALLOW_DEV_MIGRATIONS !== '1' || env.NODE_ENV === 'production') throw new Error('S3 database safety: managed session or explicit development opt-in required');
   let url;

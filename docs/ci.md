@@ -2,6 +2,8 @@
 
 Security foundation runs on pull requests and pushes to main, with Node 24.22.0 and contents: read. Applications, frontend, audit and secrets jobs retain their existing checks. Backend installs with npm ci and runs npm run test:isolated -- --driver=docker, then npm audit --audit-level=high. There is no static PostgreSQL service or caller-supplied isolation flag.
 
+Backend dependency override: identity-server/package.json pins `effect` to `3.22.1` under the scoped `overrides."@prisma/config".effect` entry because prisma@7.10.1 -> @prisma/config exact-pins effect@3.20.0, which is affected by GHSA-7589-6fvf-x4pw and fails `npm audit --audit-level=high`. Remove the override once Prisma ships a release depending on effect >= 3.22.1.
+
 The harness owns a fresh postgres:17.11 container, random credentials and a dynamically published loopback port. It verifies the container label/image, control-file system identifier, live data directory and startup time before migration. Only app04_test is accepted. Native Windows uses a fresh initdb directory and PostgreSQL 17.11 instead. Missing or mismatched capability/manifest, wrong database/host, changed config/schema and unverifiable server identity fail closed. S3_TEST_DATABASE_ISOLATED=1 is not evidence and is ignored.
 
 ## Local commands
@@ -19,7 +21,7 @@ Use --driver=docker with Docker available. Native defaults to C:/Program Files/P
 
 ## Prisma boundary and development
 
-Controlled db:generate, db:deploy, db:status and db:migrate commands lock the config/schema/migrations paths and validate the exact executed CLI argument vector. All extra arguments are refused except a validated migrate dev --name. Test sessions recheck live datasource identity; migrate dev/shadow databases are forbidden in test sessions. Default project config rejects raw db push, db execute, seed/reset and uncontrolled Prisma invocations before engine operations. Regression covers override attempts and direct push/execute rejection.
+Controlled db:generate, db:deploy, db:status, db:migrate and db:diff commands lock the config/schema/migrations paths and validate the exact executed CLI argument vector. All extra arguments are refused except a validated migrate dev --name. The read-only db:diff compares the migrated database with schema.prisma and is allowed only in an owned test session; the isolated harness runs it after deploy and requires exit code 0. Test sessions recheck live datasource identity; migrate dev/shadow databases are forbidden in test sessions. Default project config rejects raw db push, db execute, seed/reset and uncontrolled Prisma invocations before engine operations. Regression covers override attempts and direct push/execute rejection.
 
 Development workflow remains explicit: local database app04, APP04_ALLOW_DEV_MIGRATIONS=1 in the current process, then db:deploy or db:migrate -- --name name. Remove the opt-in afterward. This is intentional development access, not isolated testing; it was not executed during S3 validation. See identity-server/README-A1.md. Generate outside a session uses a nonconnecting placeholder datasource.
 
