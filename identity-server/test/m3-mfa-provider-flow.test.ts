@@ -81,6 +81,7 @@ test("M3 password login requires a bound, one-time MFA challenge before Provider
     assert.equal(wrongCode.headers.get("location"), null);
     const verified = await post(`${loginPath}/mfa`, { csrf: mfaCsrf, code: demoCode });
     assert.equal(verified.status, 303);
+    assert.match(verified.headers.getSetCookie().join("; "), /app04_mfa_browser=; Path=\/interaction; Max-Age=0; HttpOnly; SameSite=Lax/);
     await context.drainAudit();
     const loginAudit = await getPrisma().auditEvent.findMany({ where: {
       actorId: registeredUser.user.id, eventType: "login.success",
@@ -150,6 +151,7 @@ test("M3 password login requires a bound, one-time MFA challenge before Provider
       provider.interactionFinished = async () => { throw new Error("test-only Provider completion failure"); };
       const failedHandoff = await post(`${failedPath}/mfa`, { csrf: failedMfaCsrf, code: failedCode });
       assert.equal(failedHandoff.status, 503);
+      assert.match(failedHandoff.headers.getSetCookie().join("; "), /app04_mfa_browser=; Path=\/interaction; Max-Age=0; HttpOnly; SameSite=Lax/);
     } finally {
       provider.interactionFinished = originalFinish;
     }
@@ -261,6 +263,158 @@ test("M3 replacing a pending MFA challenge on one interaction with another user 
       MFA_DEMO_CODE_ENABLED: previous.demo, MFA_CODE_PEPPER: previous.pepper })) {
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
+    }
+  }
+});
+
+test("M4 expired MFA challenge cannot finish Provider interaction or issue tokens", async () => {
+  const previous = { enabled: process.env.MFA_MOCK_ENABLED, demo: process.env.MFA_DEMO_CODE_ENABLED, pepper: process.env.MFA_CODE_PEPPER };
+  process.env.MFA_MOCK_ENABLED = "true";
+  process.env.MFA_DEMO_CODE_ENABLED = "true";
+  process.env.MFA_CODE_PEPPER = randomBytes(32).toString("hex");
+  let context: Awaited<ReturnType<typeof createIntegrationTestContext>> | undefined;
+  try {
+    context = await createIntegrationTestContext(authenticateUser);
+    const issuer = context.baseUrl;
+    const email = context.fixtures.email();
+    const password = "m4-expired-mfa-fixture";
+    const registered = await context.fixtures.track(() => fetch(`${issuer}/api/users/register`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    }));
+    assert.equal(registered.status, 201);
+    const user = await registered.json() as { user: { id: string } };
+    const cookies = new Map<string, string>();
+    const request = async (url: URL | string, init: RequestInit = {}) => {
+      const headers = new Headers(init.headers);
+      headers.set("cookie", [...cookies].map(([name, value]) => `${name}=${value}`).join("; "));
+      const response = await fetch(url, { ...init, headers, redirect: "manual" });
+      for (const header of response.headers.getSetCookie()) {
+        const pair = header.split(";")[0]!;
+        const separator = pair.indexOf("=");
+        if (separator > 0) cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+      }
+      return response;
+    };
+    const post = (path: string, fields: Record<string, string>) => request(new URL(path, issuer), {
+      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(fields),
+    });
+    const verifier = randomBytes(32).toString("base64url");
+    const auth = new URL(`${issuer}/auth`);
+    for (const [key, value] of Object.entries({
+      client_id: "app04-react-demo", response_type: "code", redirect_uri: "http://localhost:5173/callback",
+      scope: "openid email", state: "m4-expired", nonce: "m4-expired-nonce",
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256",
+    })) auth.searchParams.set(key, value);
+    const started = await request(auth);
+    assert.equal(started.status, 303);
+    const loginPath = started.headers.get("location")!;
+    const loginHtml = await (await request(new URL(loginPath, issuer))).text();
+    const loginCsrf = loginHtml.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
+    assert.ok(loginCsrf);
+    const passwordResult = await post(`${loginPath}/login`, { email, password, csrf: loginCsrf });
+    assert.equal(passwordResult.status, 200);
+    const mfaHtml = await passwordResult.text();
+    const mfaCsrf = mfaHtml.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
+    const code = mfaHtml.match(/MOCK — LOCAL\/TEST ONLY:<\/strong> <code>(\d{6})<\/code>/)?.[1];
+    assert.ok(mfaCsrf && code);
+    const interactionUid = loginPath.split("/")[2]!;
+    await getPrisma().$executeRaw`
+      UPDATE "mfa_challenges"
+      SET "created_at" = CURRENT_TIMESTAMP - INTERVAL '2 seconds',
+          "expires_at" = CURRENT_TIMESTAMP - INTERVAL '1 second'
+      WHERE "interaction_uid" = ${interactionUid} AND "user_id" = ${user.user.id}::uuid
+    `;
+    const expired = await post(`${loginPath}/mfa`, { csrf: mfaCsrf, code });
+    assert.equal(expired.status, 401);
+    assert.equal(expired.headers.get("location"), null);
+    assert.match(expired.headers.getSetCookie().join("; "), /app04_mfa_browser=; Path=\/interaction; Max-Age=0; HttpOnly; SameSite=Lax/);
+    assert.equal((await expired.text()).includes(code), false);
+    const replay = await post(`${loginPath}/mfa`, { csrf: mfaCsrf, code });
+    assert.notEqual(replay.status, 303);
+    const tokenAttempt = await fetch(`${issuer}/token`, {
+      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "authorization_code", client_id: "app04-react-demo", code: "expired-flow-no-code", code_verifier: verifier }),
+    });
+    assert.equal(tokenAttempt.status, 400);
+    await context.drainAudit();
+    assert.equal(await getPrisma().auditEvent.count({ where: { actorId: user.user.id, eventType: "login.success" } }), 0);
+  } finally {
+    await context?.close();
+    for (const [name, value] of Object.entries({ MFA_MOCK_ENABLED: previous.enabled, MFA_DEMO_CODE_ENABLED: previous.demo, MFA_CODE_PEPPER: previous.pepper })) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  }
+});
+
+test("M4 locked MFA challenge rejects correct code and preserves account lock across interaction reload", async () => {
+  const previous = { enabled: process.env.MFA_MOCK_ENABLED, demo: process.env.MFA_DEMO_CODE_ENABLED, pepper: process.env.MFA_CODE_PEPPER };
+  process.env.MFA_MOCK_ENABLED = "true";
+  process.env.MFA_DEMO_CODE_ENABLED = "true";
+  process.env.MFA_CODE_PEPPER = randomBytes(32).toString("hex");
+  let context: Awaited<ReturnType<typeof createIntegrationTestContext>> | undefined;
+  try {
+    context = await createIntegrationTestContext(authenticateUser);
+    const issuer = context.baseUrl;
+    const email = context.fixtures.email();
+    const password = "m4-locked-mfa-fixture";
+    const registered = await context.fixtures.track(() => fetch(`${issuer}/api/users/register`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }),
+    }));
+    const user = await registered.json() as { user: { id: string } };
+    const cookies = new Map<string, string>();
+    const request = async (url: URL | string, init: RequestInit = {}) => {
+      const headers = new Headers(init.headers);
+      headers.set("cookie", [...cookies].map(([name, value]) => `${name}=${value}`).join("; "));
+      const response = await fetch(url, { ...init, headers, redirect: "manual" });
+      for (const header of response.headers.getSetCookie()) {
+        const pair = header.split(";")[0]!; const separator = pair.indexOf("=");
+        if (separator > 0) cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+      }
+      return response;
+    };
+    const post = (path: string, fields: Record<string, string>) => request(new URL(path, issuer), {
+      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields),
+    });
+    const auth = new URL(`${issuer}/auth`);
+    for (const [key, value] of Object.entries({ client_id: "app04-react-demo", response_type: "code", redirect_uri: "http://localhost:5173/callback", scope: "openid email", state: "m4-locked", nonce: "m4-locked-nonce", code_challenge: createHash("sha256").update(randomBytes(32)).digest("base64url"), code_challenge_method: "S256" })) auth.searchParams.set(key, value);
+    const started = await request(auth);
+    const loginPath = started.headers.get("location")!;
+    const loginHtml = await (await request(new URL(loginPath, issuer))).text();
+    const loginCsrf = loginHtml.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
+    assert.ok(loginCsrf);
+    const passwordResult = await post(`${loginPath}/login`, { email, password, csrf: loginCsrf });
+    const mfaHtml = await passwordResult.text();
+    const mfaCsrf = mfaHtml.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
+    const code = mfaHtml.match(/MOCK — LOCAL\/TEST ONLY:<\/strong> <code>(\d{6})<\/code>/)?.[1];
+    assert.ok(mfaCsrf && code);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const wrong = await post(`${loginPath}/mfa`, { csrf: mfaCsrf, code: code === "000000" ? "111111" : "000000" });
+      assert.equal(wrong.status, attempt === 4 ? 429 : 401);
+      assert.equal(wrong.headers.get("location"), null);
+      if (attempt === 4) assert.match(wrong.headers.getSetCookie().join("; "), /app04_mfa_browser=; Path=\/interaction; Max-Age=0; HttpOnly; SameSite=Lax/);
+    }
+    const locked = await post(`${loginPath}/mfa`, { csrf: mfaCsrf, code });
+    assert.notEqual(locked.status, 303);
+    assert.equal(locked.headers.get("location"), null);
+    const freshStart = await request(new URL(auth));
+    assert.equal(freshStart.status, 303);
+    const freshPath = freshStart.headers.get("location")!;
+    const freshHtml = await (await request(new URL(freshPath, issuer))).text();
+    const freshCsrf = freshHtml.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
+    assert.ok(freshCsrf);
+    const blocked = await post(`${freshPath}/login`, { email, password, csrf: freshCsrf });
+    assert.equal(blocked.status, 429);
+    assert.match(await blocked.text(), /Xác minh MFA/);
+    const tokenAttempt = await fetch(`${issuer}/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", client_id: "app04-react-demo", code: "locked-flow-no-code" }) });
+    assert.equal(tokenAttempt.status, 400);
+    await context.drainAudit();
+    assert.equal(await getPrisma().auditEvent.count({ where: { actorId: user.user.id, eventType: "login.success" } }), 0);
+  } finally {
+    await context?.close();
+    for (const [name, value] of Object.entries({ MFA_MOCK_ENABLED: previous.enabled, MFA_DEMO_CODE_ENABLED: previous.demo, MFA_CODE_PEPPER: previous.pepper })) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
     }
   }
 });
