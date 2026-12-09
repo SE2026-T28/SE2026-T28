@@ -1,6 +1,6 @@
 # M4-OIDC (O6) — checklist tái kiểm chứng của Quang
 
-Phạm vi: nhánh tích hợp `feat/m3-oidc-persistence` của PR #27, trước khi merge vào `main`. Mỗi lần nghiệm thu phải ghi **HEAD SHA**, môi trường và kết quả chạy mới; số liệu của M3 chỉ là bằng chứng lịch sử. Các issue M4 của Authentication, React và Security có owner riêng.
+Phạm vi: M4-OIDC/O6 sau khi PR #27 được merge vào `main` tại `680da7fe02823127c857f9758f2f267e4062cb0e`. Mỗi lần nghiệm thu phải ghi **HEAD SHA**, môi trường và kết quả chạy mới; số liệu trước merge chỉ là bằng chứng lịch sử. Các issue M4 của Authentication, React và Security có owner riêng.
 
 ## Cài và chạy demo local
 
@@ -30,7 +30,7 @@ Lệnh tái kiểm chứng chuẩn từ `identity-server/`: `npm run test:isolat
 
 ## Bằng chứng cần đính kèm khi chốt O6
 
-Ghi commit SHA, Node/PostgreSQL versions, lệnh, số PASS/FAIL/SKIP, `db:diff`, fixture residue, CI URL, và browser E2E nếu chạy. Secret, password, mã MFA, raw token/code/cookie không được đưa vào evidence. Nếu tất cả test đạt nhưng chưa có peer review/merge PR #27, trạng thái là **candidate đã kiểm chứng**, chưa phải bản `main` đã nghiệm thu.
+Ghi commit SHA, Node/PostgreSQL versions, lệnh, số PASS/FAIL/SKIP, `db:diff`, fixture residue, CI URL, và browser E2E nếu chạy. Secret, password, mã MFA, raw token/code/cookie không được đưa vào evidence. Bằng chứng test trên `main` xác nhận bản demo tích hợp; tiêu chí thành viên khác tự cài/chạy theo README vẫn cần người khác xác nhận trước khi đóng issue #35.
 
 ### Lần chạy local 02/12/2026 (giờ New York)
 
@@ -42,3 +42,10 @@ Ghi commit SHA, Node/PostgreSQL versions, lệnh, số PASS/FAIL/SKIP, `db:diff`
 ### Re-review MFA test isolation 08/12/2026 (giờ New York)
 
 Review PR #27 phát hiện `mfa-service.test.ts` còn một ca dùng đồng hồ giả tiến lên ~5 phút. `verifyPendingChallenge` chạy cleanup toàn cục theo đồng hồ đó, nên có thể làm hết hạn challenge của test file khác trên cùng database. Fixture mới chỉ lùi `created_at` và `expires_at` của chính row này, giữ constraint `expires_at > created_at`; service dùng đồng hồ thật. Thử nghiệm đầu tiên chỉ lùi `expires_at` đã FAIL đúng constraint `mfa_challenges_expiry_check` (245/246), được sửa trước khi push. Sau sửa, **hai lượt liên tiếp** `npm run test:isolated -- --driver=docker` trên Node 24.22.0 + PostgreSQL 17.11 đều PASS backend 246/246, DB safety 7/7, fixture song song 11/11 ×2, headers 2/2, schema diff rỗng, users=0 và dọn owned database thành công. Đây là bằng chứng giảm nguy cơ flaky, không phải chứng minh tuyệt đối mọi lịch thực thi.
+
+### Nghiệm thu lại trên `main` 09/12/2026 (giờ New York)
+
+- Commit merge PR #27: `680da7fe02823127c857f9758f2f267e4062cb0e`. CI push [run 48288800922](https://github.com/SE2026-T28/SE2026-T28/actions/runs/48288800922) SUCCESS 4/4 (`secrets`, `applications`, `frontend`, `backend`).
+- Node 24.22.0, Docker PostgreSQL 17.11 cô lập. Từ `identity-server/`, `M3_BROWSER_E2E=1 npm run test:isolated -- --driver=docker`: backend 246/246, DB safety 7/7, fixture song song 11/11 mỗi lượt, headers 2/2 PASS; `db:diff` `No difference detected`; users còn lại 0 và owned DB dừng. Chrome E2E PASS password → MFA → consent → callback → profile → revoke → RP logout; cùng Access Token trả 401 sau logout.
+- Từ `client-demo/`, `npm ci`, `npm test` 187/187 PASS, `npm run build` PASS, `npm audit --audit-level=high` báo 0 vulnerabilities. Không chạy browser khác Chrome, không kiểm chứng triển khai production.
+- Issue #35 còn chờ một thành viên khác cài và chạy theo README để xác nhận tính tái lập độc lập; các giới hạn production ở phần trên vẫn giữ nguyên.
