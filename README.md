@@ -27,6 +27,6 @@ SE2026-T28 - 4 members
 - tests: Automated tests
 - docs: Documentation
 
-## Local OIDC foundation
+## Chạy và kiểm chứng bản demo tích hợp
 
-See [identity-server/README.md](identity-server/README.md) for the O1 setup, local client contract, and Discovery check.
+Xem [hướng dẫn Identity Server](identity-server/README.md) để cài đặt, cấu hình PostgreSQL/khóa và chạy React demo. [Checklist M4-OIDC](docs/m4-oidc-quang.md) ghi các test, lệnh kiểm chứng, cách lưu evidence và giới hạn hiện tại.
