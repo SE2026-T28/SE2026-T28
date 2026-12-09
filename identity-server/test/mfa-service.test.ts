@@ -328,10 +328,17 @@ test("synchronous Provider handoff throw is converted to a safe restart result",
 
 test("expired challenge is persisted as EXPIRED and cannot verify", async () => {
   const userId = users[4]!;
-  let now = new Date();
-  const service = makeService({ now: () => now, makeCode: () => "987654" });
+  const service = makeService({ makeCode: () => "987654" });
   const created = await service.createChallenge(challengeInput(userId, "mfa-expiry-check-0001"));
-  now = new Date(created.challenge.expiresAt.getTime() + 1);
+  // Expire only this row. Advancing the service clock would run global cleanup
+  // in the future and could expire another test file's live challenge.
+  const expiredAt = new Date(Date.now() - 1_000);
+  const createdAt = new Date(expiredAt.getTime() - MFA_CHALLENGE_TTL_MS);
+  const updated = await getPrisma().$executeRaw`
+    UPDATE "mfa_challenges" SET "created_at" = ${createdAt}, "expires_at" = ${expiredAt}
+    WHERE "id" = ${created.challenge.id}::uuid AND "status" = 'PENDING'
+  `;
+  assert.equal(updated, 1);
 
   const result = await service.verifyPendingChallenge({
     interactionUid: "mfa-expiry-check-0001",

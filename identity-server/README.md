@@ -12,9 +12,10 @@ nvm use
 node --version  # phải là v24.22.0
 cd identity-server
 cp .env.example .env
-# Tạo ba khóa ngẫu nhiên 32 byte hex khác nhau bằng lệnh sau, mỗi lần một khóa:
+# Tạo ba giá trị ngẫu nhiên 32 byte hex riêng cho cookie, adapter và MFA:
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 # Điền OIDC_COOKIE_KEYS, OIDC_ADAPTER_KEY và MFA_CODE_PEPPER vào .env.
+# readConfig kiểm cookie khác adapter; việc tách MFA pepper là quy tắc vận hành.
 # Chỉ dùng database local do bạn sở hữu; tạo database trước khi chạy db:deploy.
 npm ci
 npm run db:generate
@@ -56,7 +57,7 @@ Server dùng PostgreSQL adapter cho OIDC artifacts; payload được mã hóa AE
 
 ## Kiểm thử và chạy toàn hệ thống
 
-Không chạy `npm test` trực tiếp với database phát triển. Trong `identity-server/`, chạy `npm run test:isolated -- --driver=docker`: harness tự tạo PostgreSQL 17.11 riêng, kiểm định danh server, deploy migration, so schema, chạy backend/security tests và dọn fixture. Để chạy Chrome E2E, trước tiên chạy `npm ci && npm test && npm run build` trong `client-demo/`, rồi quay lại `identity-server/` chạy `M3_BROWSER_E2E=1 npm run test:isolated -- --driver=docker`. Cần Chrome/Chromium và các dependency browser có sẵn; kết quả browser không được suy ra từ unit tests. Xem [hướng dẫn M4](../docs/m4-oidc-quang.md) để ghi SHA và kết quả nghiệm thu.
+Không chạy `npm test` trực tiếp với database phát triển. Trong `identity-server/`, chạy `npm run test:isolated -- --driver=docker`: harness tự tạo PostgreSQL 17.11 riêng, kiểm định danh server, deploy migration, so schema, chạy backend/security tests và dọn fixture. Để chạy Chrome E2E, trước tiên chạy `npm ci && npm test && npm run build` trong `client-demo/`, rồi quay lại `identity-server/` chạy `M3_BROWSER_E2E=1 npm run test:isolated -- --driver=docker` (PowerShell: `$env:M3_BROWSER_E2E='1'; npm run test:isolated -- --driver=docker`). Browser script mặc định dùng `/usr/bin/google-chrome`; đặt `M3_CHROME_PATH` tới Chrome/Chromium executable khi đường dẫn khác (PowerShell: `$env:M3_CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'`). Cần Chrome/Chromium và các dependency browser có sẵn; kết quả browser không được suy ra từ unit tests. Xem [hướng dẫn M4](../docs/m4-oidc-quang.md) để ghi SHA và kết quả nghiệm thu.
 
 Nếu thiếu biến môi trường hoặc issuer/origin không khớp, server dừng với thông báo cấu hình. `.env.example` chỉ chứa giá trị local mẫu, không chứa secret.
 
