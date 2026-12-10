@@ -16,15 +16,21 @@ cp .env.example .env
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 # Điền OIDC_COOKIE_KEYS, OIDC_ADAPTER_KEY và MFA_CODE_PEPPER vào .env.
 # readConfig kiểm cookie khác adapter; việc tách MFA pepper là quy tắc vận hành.
-# Chỉ dùng database local do bạn sở hữu; tạo database trước khi chạy db:deploy.
+# Chỉ dùng database local `app04` do bạn sở hữu; tạo database trước khi deploy.
 npm ci
 npm run db:generate
-npm run db:deploy
+# Generated Prisma Client được commit: lệnh sau phải không có diff.
+git diff --exit-code -- src/generated/prisma
+# Kiểm tra migration trước, rồi chủ động opt-in cho database local này.
+APP04_ALLOW_DEV_MIGRATIONS=1 npm run db:status
+APP04_ALLOW_DEV_MIGRATIONS=1 npm run db:deploy
 npm run build
 npm start
 ```
 
 Nếu máy chưa có `nvm`, cài Node.js 24.22.0 bằng cách khác rồi kiểm tra `node --version`. Node.js dùng `--env-file` để đọc `.env`; không cần Python `venv`. `node_modules`, `dist` và `.env` được Git bỏ qua.
+
+`db:generate` chỉ tạo client, không kết nối database; nếu `git diff` báo thay đổi ở `src/generated/prisma`, kiểm tra phiên bản Prisma/Node và schema trước khi tiếp tục. Không tự đưa generated drift vào commit. `db:status`/`db:deploy` bị chặn nếu thiếu `APP04_ALLOW_DEV_MIGRATIONS=1`, URL không trỏ đến PostgreSQL local database `app04`, hoặc `NODE_ENV=production`. Đây là opt-in cho **development**, không phải lệnh deploy production. Trên PowerShell, đặt `$env:APP04_ALLOW_DEV_MIGRATIONS='1'` trước hai lệnh rồi `Remove-Item Env:APP04_ALLOW_DEV_MIGRATIONS` sau khi chạy. Harness `test:isolated` dùng database riêng `app04_test` với bằng chứng sở hữu và không cần opt-in này.
 
 Nếu terminal đã mở từ trước khi cài `nvm` và vẫn hiện Node 12, chạy `source ~/.nvm/nvm.sh && nvm use` ngay trong terminal đó (ở thư mục repo hoặc `identity-server`), sau đó kiểm tra lại `node --version` và `which node`. Các lệnh build/start sẽ dừng sớm với thông báo rõ ràng nếu Node không đúng phiên bản.
 

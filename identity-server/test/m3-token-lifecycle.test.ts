@@ -157,6 +157,17 @@ test("M3: API resource, rotated refresh, revocation and RP logout", async () => 
       refresh_token: scopeGrant.refresh_token, resource, scope: "openid email api:read admin" });
     assert.equal(expandedScope.status, 400);
     assert.equal((await expandedScope.json() as { error: string }).error, "invalid_scope");
+    const expiryGrant = await issueTokens("m3-expiry-state");
+    const expiryId = createHash("sha256").update(expiryGrant.refresh_token).digest("hex");
+    const expiredRow = await getPrisma().oidcArtifact.updateMany({
+      where: { model: "RefreshToken", id: expiryId },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+    assert.equal(expiredRow.count, 1, "Expiry test must target a real issued Refresh Token");
+    const expiredRefresh = await refresh(expiryGrant.refresh_token);
+    assert.equal(expiredRefresh.status, 400);
+    assert.equal((await expiredRefresh.json() as { error: string }).error, "invalid_grant");
+    assert.equal(await context.getProvider().RefreshToken.find(expiryGrant.refresh_token), undefined);
     // Revoke a live grant; RFC 7009 returns 200 even for an already dead token.
     const revoke = await fetch(`${issuer}/token/revocation`, { method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
