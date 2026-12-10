@@ -186,6 +186,16 @@ test("wrong-code limit survives a new interaction and blocks challenge creation"
     code: "000000",
   });
   assert.deepEqual(fifthFailure, { ok: false, reason: "locked" });
+  const correctAfterLock = await service.verifyPendingChallenge({
+    interactionUid: "mfa-attempt-window-b-0001",
+    browserBinding: "browser-mfa-attempt-window-b-0001",
+    code: "654321",
+  });
+  assert.deepEqual(correctAfterLock, { ok: false, reason: "locked" });
+  const locked = await getPrisma().$queryRaw<Array<{ status: string }>>`
+    SELECT "status" FROM "mfa_challenges" WHERE "id" = ${second.challenge.id}::uuid
+  `;
+  assert.equal(locked[0]!.status, "LOCKED");
   await assert.rejects(
     () => service.createChallenge(challengeInput(userId, "mfa-attempt-window-c-0001")),
     MfaRateLimitedError,
@@ -328,10 +338,14 @@ test("synchronous Provider handoff throw is converted to a safe restart result",
 
 test("expired challenge is persisted as EXPIRED and cannot verify", async () => {
   const userId = users[4]!;
-  let now = new Date();
-  const service = makeService({ now: () => now, makeCode: () => "987654" });
+  const service = makeService({ makeCode: () => "987654" });
   const created = await service.createChallenge(challengeInput(userId, "mfa-expiry-check-0001"));
-  now = new Date(created.challenge.expiresAt.getTime() + 1);
+  await getPrisma().$executeRaw`
+    UPDATE "mfa_challenges"
+    SET "created_at" = CURRENT_TIMESTAMP - INTERVAL '2 seconds',
+        "expires_at" = CURRENT_TIMESTAMP - INTERVAL '1 second'
+    WHERE "id" = ${created.challenge.id}::uuid
+  `;
 
   const result = await service.verifyPendingChallenge({
     interactionUid: "mfa-expiry-check-0001",
@@ -344,6 +358,10 @@ test("expired challenge is persisted as EXPIRED and cannot verify", async () => 
     SELECT "status" FROM "mfa_challenges" WHERE "id" = ${created.challenge.id}::uuid
   `;
   assert.equal(stored[0]!.status, "EXPIRED");
+  const intended = await getPrisma().$queryRaw<Array<{ status: string }>>`
+    SELECT "status" FROM "mfa_challenges" WHERE "id" = ${created.challenge.id}::uuid
+  `;
+  assert.equal(intended[0]!.status, "EXPIRED");
 });
 
 test("cleanup expires pending rows and the safe MFA page never exposes hashes", async () => {

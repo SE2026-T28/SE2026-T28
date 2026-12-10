@@ -132,11 +132,6 @@ test("Registration rejects untrusted POST origin", async () => {
   assert.deepEqual(await response.json(), { error: { code: "ORIGIN_NOT_ALLOWED", message: "Origin không được phép truy cập API đăng ký." } });
 });
 
-test("Registration permits same-origin POST without Origin", async () => {
-  const response = await register(context.fixtures.email(), "A1-Test-Password-123!");
-  assert.equal(response.status, 201);
-});
-
 test("Registration permits server-to-server POST without Origin and sends no CORS grant", async () => {
   const response = await register(context.fixtures.email(), "A1-Test-Password-123!");
   assert.equal(response.status, 201);

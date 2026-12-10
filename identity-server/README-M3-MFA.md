@@ -65,7 +65,7 @@ The Provider interaction router instantiates one `MfaChallengeService` for the l
 5. Only when the result is `{ ok: true, userId }` may the router call `provider.interactionFinished()` with `accountId: result.userId`. Never take `userId` from the POST body and never finish the interaction after password verification alone.
 6. If verification is invalid, expired or locked, do not call `interactionFinished()` and do not issue any OIDC code/token.
 
-Minimal handoff shape for Quang's router (adapt to the existing form/session helpers; this is not a replacement router):
+The route implementation uses the existing form/session helpers:
 
 ```ts
 // After authenticateUser() has returned a real user:
@@ -137,7 +137,7 @@ The new test file covers:
 - interaction-bound MFA CSRF creation, reload reuse, expiry and one-time consume;
 - mock-code exposure guard outside local/test.
 
-The tests in this patch do not claim the end-to-end Provider route, cookie or CSRF cases have passed. Those require Quang's interaction-router integration. In particular, the `interaction_failed` recovery result must be mapped by the router to a user-facing restart path that starts a fresh authorization interaction. Do not mark those acceptance cases PASS until the integrated Provider tests are run.
+Relevant suites: `test/mfa-service.test.ts`, `test/mfa-concurrency.test.ts`, `test/m3-mfa-provider-flow.test.ts`, `test/secret-logging.test.ts`, and `test/registration.test.ts`. They cover scoped MFA persistence, row-lock concurrency, Provider route/cookie/CSRF behavior, sanitized child-process output, and registration CORS/origin behavior. This is scoped regression coverage, not an exhaustive process-wide security guarantee; run the isolated Docker harness for current results.
 
 ## Migration / schema coordination
 
@@ -145,4 +145,4 @@ The MFA tables are created by an additive SQL migration and accessed through Pri
 
 ## Current limitations
 
-MFA Mock remains development/test-only and is not production-ready. Audit writes are best-effort and asynchronous; durable queueing, retry, exactly-once delivery, scheduled retention cleanup, deployment access control, cross-browser coverage, and process-level stdout/stderr secret capture are outside current M3/M4 scope. Registration uses origin enforcement rather than a CSRF token because registration is unauthenticated and does not use ambient authentication cookies; missing `Origin` is allowed for server-to-server clients, so deployments must not treat this policy as general CSRF protection.
+MFA Mock remains development/test-only and is not production-ready. Audit writes are best-effort and asynchronous; durable queueing, retry, exactly-once delivery, scheduled retention cleanup, deployment access control, and cross-browser coverage remain outside current scope. Secret-logging regression checks cover listed child-process paths only, not every possible process log. Registration uses origin enforcement rather than a CSRF token because registration is unauthenticated and does not use ambient authentication cookies; missing `Origin` is allowed for server-to-server clients, so deployments must not treat this policy as general CSRF protection.
