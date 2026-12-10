@@ -119,6 +119,104 @@ E-FO proves representative fail-open and Node-stream redaction for **login.succe
 
 S3-33 and S3-36 remain aggregate PARTIAL with explicit passing subcases. This follow-up does not assert Issue #26 is ready to close or grant final M3/M4 acceptance.
 
+## Audit Retention and Access Verification
+
+### E-RA snapshot, method and execution
+
+Executed 2026-12-10 (Asia/Saigon) at **c872039ec29c636481db81808ef1a8bb2daf8c2c**, branch feat/m4-security-acceptance, initially clean worktree C:/Users/mp/.codex/worktrees/m4-security-acceptance. Main was independently read before and after verification and remains **680da7fe02823127c857f9758f2f267e4062cb0e**. Application, tests, schema, migrations, dependencies and committed generated Client remained unchanged. The following is a new targeted observation, not a replacement for historical stage 1 or E-FO.
+
+GitHub read-only checks: mphuong1702; PR #40 OPEN / Draft / HEAD c872039. Existing [CI run 48538083874](https://github.com/SE2026-T28/SE2026-T28/actions/runs/48538083874) SUCCESS, applications/secrets/backend/frontend 4/4. That run predates these uncommitted document updates and did not run this local ad-hoc probe. No GitHub mutation was performed.
+
+Windows; Node.js 24.22.0, npm 11.19.1, PostgreSQL 17.11 native driver, Prisma CLI/Client/adapter 7.10.1. Docker NOT RUN: unavailable, no installation. The existing harness provisions a fresh loopback app04_test cluster, random run-owned credentials and capability manifest; control-file/live system_identifier, data_directory and startup time must match before migration. No existing/shared/development/production DB was contacted.
+
+Actual command, from identity-server: `node node_modules/m4-retention-access/runner.mjs` (PowerShell private redirection to `node_modules/m4-retention-access/harness.private.log`; LASTEXITCODE **0**). The ignored runner loads the existing isolated harness **in memory**, preserving its provisioning, identity verification, Prisma guards, migrations and final cleanup. It substitutes build for db:generate and the targeted probe for full regression/parallel/header/browser stages; no harness source file was edited. npm_execpath is set to the installed npm CLI. The probe uses actual PostgreSQL SQL, the existing recordAuditEvent and real HTTP createIntegrationTestContext, without mock database results or role/privilege changes.
+
+The execution results below retain their original pre-decision statuses. The later lead approval and current RET-03 simulation alignment are recorded separately below; no test was rerun.
+
+| Operation | Expected | Actual | Status |
+| --- | --- | --- | --- |
+| Build/typecheck with committed generated output | Compile without generate or metadata drift | npm run build PASS; committed generated tree unchanged | PASS |
+| npm run test:safety | Unsafe targets/CLI overrides rejected before DB work | 7/7, 0 FAIL / 0 SKIP | PASS |
+| npm run db:deploy twice | Fresh schema, idempotent second deploy | Five migrations applied; second has no pending migrations | PASS |
+| npm run db:diff | No schema difference | No difference detected; exit 0 | PASS |
+| RET-01/02/04/05/06 | Candidate simulations agree on keep/delete and preserve controls | Five cases PASS as policy simulations only | PASS (simulation) |
+| RET-03 | Observe exact-boundary behavior without selecting policy | Both candidate assertions PASS technically; inclusion at exactly 30 days is unspecified | NOT VERIFIED (business decision) |
+| Recorder/SQL access observations | Establish current isolated credential behavior | Recorder insert/read PASS; UPDATE/DELETE succeed in rolled-back transaction; catalog permits SELECT/INSERT/UPDATE/DELETE/TRUNCATE | PASS (observation only) |
+| Sample HTTP audit surface | No published audit reader/manager or fixture disclosure | 12/12 requests return 404; no owned audit IDs in response | PASS (sample surface only) |
+| Cleanup and unrelated data | Exact ownership cleanup; all other rows unchanged; stop instance | Audit rows=0, users=0, six other tables unchanged, session revoked and instance stopped | PASS |
+
+No formal test, full backend/frontend regression, E-FO, browser, header/parallel-fixture suite, npm audit or local Gitleaks was rerun. They are **NOT RUN in E-RA**, not new PASS or runner SKIP results. Build PASS here supports compilation and the listed targeted runtime operations with committed generated output; it does not close DOC-01's full-regression/metadata-equivalence gap.
+
+### E-RA retention boundary cases and controls
+
+The following execution table preserves expectations/statuses at probe time, before the lead selected the boundary. See the subsequent approved-decision section below for current policy alignment; historical NOT VERIFIED is not a claim that the decision is still pending.
+
+Fixed reference **T0=2026-12-10T00:00:00.000000Z**; cutoff **2026-11-10T00:00:00.000000Z**. All calculations/comparisons use UTC and PostgreSQL timestamptz(6), with 1 microsecond boundary spacing. The recorder supplies the real current occurredAt; historical boundary rows are synthetic direct-SQL fixtures confined to this disposable cluster, not a new recorder API.
+
+Synthetic target IDs are `a4460000-0000-4000-8000-000000000001` through `a4460000-0000-4000-8000-000000000006` in RET order. The following table's short suffixes identify only those fake fixtures, never real users.
+
+| Case / ID suffix | Age / occurred_at UTC | Expected under agreed policy | Actual A: occurred_at < cutoff | Actual B: occurred_at <= cutoff | Status |
+| --- | --- | --- | --- | --- | --- |
+| RET-01 / 001 | 29 days / 2026-11-11T00:00:00.000000Z | Keep unchanged | KEEP | KEEP | PASS (simulation) |
+| RET-02 / 002 | 30 days minus 1 microsecond / 2026-11-10T00:00:00.000001Z | Keep unchanged | KEEP | KEEP | PASS (simulation) |
+| RET-03 / 003 | Exactly 30 days / 2026-11-10T00:00:00.000000Z | Boundary rule not specified; lead decision required | KEEP | DELETE | NOT VERIFIED |
+| RET-04 / 004 | 30 days plus 1 microsecond / 2026-11-09T23:59:59.999999Z | Expired, delete only owned target in simulation | DELETE | DELETE | PASS (simulation) |
+| RET-05 / 005 | 31 days / 2026-11-09T00:00:00.000000Z | Expired, delete only owned target in simulation | DELETE | DELETE | PASS (simulation) |
+| RET-06 / 006 | New at fixed T0 / 2026-12-10T00:00:00.000000Z | Keep unchanged | KEEP | KEEP | PASS (simulation) |
+
+There is **no official audit retention cleanup function/runbook query** in this repository. server.ts:20-23 cleans OIDC artifacts, not audit rows. The SQL above is a **temporary policy simulation**, not verification of deployed cleanup or approval of either comparison.
+
+Before each candidate: six target rows plus three controls = **9** audit rows. Controls are two old rows (IDs with the same synthetic prefix ending 000000000101 / 000000000102) and one successful recorder-created row. One old control has a different correlation; the other has the target correlation but is outside the explicit six-ID allowlist. Thus an overly broad correlation-only or time-only deletion is detectable.
+
+Candidate A identifies/deletes exactly **004,005**, retains targets **001,002,003,006**: targets **6 -> 4**, total **9 -> 7**. Candidate B identifies/deletes exactly **003,004,005**, retains **001,002,006**: targets **6 -> 3**, total **9 -> 6**. Each DELETE is restricted by both this run's correlation and explicit target IDs; RETURNING IDs must match the expected set. Selected survivor fields (id, event_type, outcome, correlation_id, UTC occurred_at and metadata), including all three controls, remain exactly equal to their pre-delete SQL results. Repeating each DELETE removes **0** rows. Both candidate transactions are **rolled back**, restoring all nine rows before proceeding.
+
+Counts and deterministic whole-row fingerprints were compared before/after both simulations, HTTP probes and final cleanup for six other public tables: _prisma_migrations (5 rows), users (0), oidc_artifacts (0), oidc_revoked_grants (0), mfa_challenges (0), mfa_attempt_limits (0). All unchanged. No user/Provider/MFA business operation was needed for these probes.
+
+### E-RA access: policy, implementation, observation and limits
+
+Policy source: [M3 integration agreement](m3-integration-quang.md), lines 59-68. schema.prisma:51-65 and migration 20261120000000_create_audit_events/migration.sql implement columns, constraints and indexes, but no business-role mapping, GRANT/REVOKE or row-level policies. db/prisma.ts uses the configured DATABASE_URL; the app does not switch to a named team-member DB identity. No deployment-role provisioning evidence was found in this repository.
+
+| Role | Current lead-approved policy (read / write / update / delete) | Implementation and actual check | Result / limit |
+| --- | --- | --- | --- |
+| Backend audit recorder | INSERT-only via recorder; no SELECT/UPDATE/DELETE; retention DELETE reserved to authorized DBA | service.ts:153-154 invokes auditEvent.create; real recorder insert and SQL visibility PASS. Harness credential also permits reading/updating/deleting, so recorder behavior alone is not a DB authorization boundary | Recorder path PASS; deployment least privilege NOT VERIFIED |
+| Team lead | SELECT only; no INSERT/UPDATE/DELETE; event creation reserved to backend and retention DELETE to authorized DBA | No distinct lead DB identity/connection configuration available; no impersonation or permission changes performed | NOT VERIFIED: documented policy, no deployed-role test |
+| Authorized DBA | SELECT and manual DELETE where occurred_at <= cutoff; no UPDATE; event creation through backend only | Synthetic deletes and rolled-back UPDATE use the harness owner, not an authorized deployment DBA | Policy feasibility simulation only; actual identity/retention execution NOT VERIFIED |
+| Ordinary user | No audit access: no SELECT/INSERT/UPDATE/DELETE | No ordinary-user DB identity/credential in isolated deployment; sample unauthenticated HTTP routes absent | Per-role DB deny assertions NOT VERIFIED; 404 does not prove database denial |
+| React client | No audit-log access or management | client-demo/src has no audit consumer; app.ts routes expose no audit reader/manager. GET/POST/PATCH/DELETE on /api/audit, /api/audit/events and /api/audit-events all return 404 with no owned audit IDs | PASS for source inventory + 12 sampled HTTP requests; not exhaustive path fuzzing or per-user DB enforcement |
+
+Actual disposable-instance catalog: only login role **s3review**, also table owner and superuser; audit_events RLS=false, FORCE RLS=false, policy count=0. Effective SELECT/INSERT/UPDATE/DELETE/TRUNCATE all true. Expanded default table ACL lists owner privileges, no PUBLIC table grant. A default owner ACL and superuser bypass do **not** establish least privilege or prove ordinary users are denied. RLS is not inherently required if correctly enforced role/table grants are used; no new mechanism is prescribed here.
+
+Real SELECT succeeded, UPDATE of one owned control and DELETE of the same control each affected exactly one row within a transaction; ROLLBACK restored its empty metadata and presence. TRUNCATE permission was read from catalog only; **TRUNCATE was not executed**. No role was created, no GRANT/REVOKE/ALTER ROLE/RLS/policy was issued. These results characterize this test harness only, not a confirmed misconfiguration of a real deployment. Real deployment permissions remain **NOT VERIFIED**, consistent with the integration agreement's explicit out-of-branch operational requirement.
+
+### E-RA findings, decisions and cleanup
+
+The finding rows retain their initial observation/severity and distinguish the subsequent lead decision from technical verification.
+
+| ID | Severity / confidence | Evidence | Impact and minimal proposed follow-up | State |
+| --- | --- | --- | --- | --- |
+| RA-01 | LOW policy ambiguity; HIGH confidence | docs/m3-integration-quang.md:59-61 says 30 days but does not choose strict/inclusive cutoff; RET-03 differs between A/B | Initial decision request resolved by subsequent lead approval: occurred_at <= cutoff; authorized DBA manual cleanup; no UPDATE or automatic cleanup. Existing candidate B deletes RET-03 as required | Policy ambiguity RESOLVED; RET-03 aligns PASS (existing simulation only, no rerun); deployed operation not verified |
+| RA-02 | MEDIUM assurance gap; HIGH confidence for repo/test observations, deployment unknown | Integration policy:62-68 delegates roles outside branch; migration has no role grants; isolated catalog has one superuser owner and no business-role mapping | Cannot certify lead/DBA read, backend write-only or ordinary-user denial on actual deployment. Lead accepts the unverified database-enforcement limitation for the M4 demo only. Implement/verify the approved role restrictions and no-UPDATE policy before production, using isolated separate-role allow/deny evidence; no production misconfiguration or exploit claimed | DEMO RISK ACCEPTED by lead; technical PARTIAL / deployment NOT VERIFIED |
+
+Manual retention remains an operating policy; automatic scheduling is not introduced or made a new acceptance requirement. The lead has approved the inclusive boundary and prohibited UPDATE; actual manual cleanup and deployed identity enforcement remain unverified. The explicit RA-02 demo-only risk acceptance below is the lead's decision, not an inference from test results; it does not accept other open risks. TM-15/TM-16, SC-40 and M4-46 remain **PARTIAL** with the specified operational gaps; no historical BLOCKED is promoted.
+
+All nine owned audit rows were removed by their exact created IDs after transaction rollback; audit_events **0**, owned audit rows **0**, users **0**. Other public-table fingerprints unchanged. Context/Prisma/SQL connections closed; harness session invalidated, credential references revoked and owned PostgreSQL stopped. **HARNESS_EXIT=0**, session.json absent and owned pgdata/postmaster.pid absent after completion. No shared resources stopped; no persistent roles or permissions changed. Ignored cluster files/logs remain local, without an active owned DB service.
+
+Private ignored artifacts under identity-server/node_modules/m4-retention-access: probe.mjs, runner.mjs, harness.private.log. SHA-256 probe **0985fdf1bef56672bec354811ceb91c7caa247884857f7be63912f9f9887aa7b**; runner **1f5ef22af49b35686fc25c95ec0378327d5e8b27aef4f4241a79f75017139609**. They are reproducibility artifacts, not official tests, a new document deliverable or CI evidence; publish only sanitized aggregates.
+
+E-FO was **not rerun or changed**. Its two HTTP audit-failure cases and two healthy controls remain the reviewed evidence for best-effort/fail-open only. Durable delivery/retry/deduplication/exactly-once are not claimed. S3-33/S3-36 and all prior findings/statuses are unchanged. This follow-up does not declare Issue #26/#37 ready to close or final M4 acceptance.
+
+### Subsequent lead approval — RA-01 and RA-02
+
+Decision recorded from the lead-approved instruction on 2026-12-10, after E-RA execution; no code/configuration change, new test execution or GitHub action accompanies this documentation update.
+
+- **RA-01 approved policy:** an authorized DBA manually deletes rows aged **30 days or more**, using **occurred_at <= cutoff**. Stored audit events must **not be UPDATEd**. No automatic cleanup is approved.
+- **RA-02 approved policy:** backend recorder INSERT-only; team lead SELECT; authorized DBA SELECT and retention-scoped DELETE; ordinary users and React no audit access. No role is authorized to UPDATE stored audit events.
+- **Risk decision:** the lead accepts the limitation that database-layer enforcement remains unverified **for the M4 demo only**. This is not evidence that permissions are enforced, not a technical PASS, and not production approval. Enforcement and separate-role allow/deny verification, including UPDATE denial, must be completed before production. Phương coordinates evidence with the lead/authorized DBA and module owners; no new RBAC implementation is introduced here.
+- **RET-03 current assessment:** the already executed inclusive candidate B deleted the exact-30-day target 003, while retaining valid rows and controls. It therefore matches the newly approved rule: **PASS for existing policy simulation alignment**. The strict candidate A's KEEP result is retained as historical comparison, not an approved cleanup rule. Initial RET-03 NOT VERIFIED in the execution table records the then-unresolved policy; no experiment or output has been changed.
+- **All six RET subcases:** existing candidate B now matches the approved retention expectations (RET-01/02/06 KEEP; RET-03/04/05 DELETE). Counts remain six targets to three, all rows nine to six, repeated delete zero, rollback restores nine, final exact-ID cleanup zero. These are the same observed results, not six new test runs or proof of official manual cleanup.
+- **Residual risk / follow-up:** accidental or unauthorized read/UPDATE/delete cannot be ruled out from a shared owner/superuser test credential. Before production, the authorized operator must establish approved identity/privilege separation, enforce no UPDATE and validate role-specific allows/denials on an isolated representative deployment. Manual retention execution needs an approved operator procedure and evidence; no scheduler is required or added.
+- **Current status:** RA-01 policy ambiguity resolved; RA-02 limitation accepted for the demo with technical enforcement still **NOT VERIFIED**. **TM-15, TM-16, SC-40 and M4-46 remain PARTIAL.** No other finding, historical status, E-FO result or Issue #26/#37 closure decision changes.
+
 ## Original S3 scope versus M4 extensions (DOC-05)
 
 S3-33 originally requires actual login/MFA/issuance/revoke/logout events, no secrets and the agreed write-failure policy. E-B contains selected real HTTP-to-DB event assertions; interaction-audit.test.ts and oidc-audit-hooks.test.ts test injected recorder failures at unit level, including EventEmitter-based Provider hooks rather than real failing HTTP operations. E-FO subsequently verifies actual HTTP login.success and token.issued writer failures with successful business operations, fixed Node stderr messages and before/after DB-persistence controls. These two fail-open subcases are PASS. MFA, login.failure, revoke and logout writer failures over HTTP remain unverified, so aggregate S3-33 remains **PARTIAL** and its historical status stays **BLOCKED**. Durable queue, exactly-once delivery, crash recovery and end-to-end tracing are additional assurance/operational topics, not retroactive S3-33 PASS criteria under the agreed best-effort/fail-open policy.

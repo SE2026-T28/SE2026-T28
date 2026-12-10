@@ -6,6 +6,8 @@ Exactly 50 items. PASS (automated) maps to an executable assertion run in passin
 
 E-FO details, controls, execution SHA, environment and cleanup are in [the evidence follow-up](m4-security-evidence.md#e-fo-targeted-audit-fail-open-follow-up). Its two fault cases and two controls are not a full regression/browser run and do not certify Issue #26 for closure.
 
+[E-RA retention/access evidence](m4-security-evidence.md#audit-retention-and-access-verification) is a separate targeted follow-up at c872039: SQL policy simulations and existing isolated permissions, not deployed cleanup/RBAC or a full regression rerun. SC-40 remains PARTIAL after the subsequent lead decision: inclusive 30-day cutoff and no UPDATE approved; RA-02 DB-enforcement gap accepted for the M4 demo only, with technical enforcement/verification required before production. Approval is not a test PASS.
+
 ## Authentication and MFA
 
 | ID | Requirement | Threat IDs | Source | Test / evidence | Status | Limit |
@@ -69,7 +71,7 @@ E-FO details, controls, execution SHA, environment and cleanup are in [the evide
 | SC-37 | Record actual issuance/revoke/logout without fabricated confirmations | TM-13 | audit/oidc-events.ts | oidc-audit-hooks.test.ts; m3-token-lifecycle.test.ts; E-FO | PARTIAL | E-FO real HTTP token.issued writer failure PASS and issued AT accesses profile; revoke/logout writer-failure paths remain unverified. Unknown-token 200 is not revocation proof; duplicate grant events possible |
 | SC-38 | Handle writer failure and drain before DB disconnect | TM-13 | audit/service.ts; audit/shutdown.ts | audit.test.ts; audit-shutdown.test.ts; E-FO | PASS (automated) | Existing service/drain tests unchanged; E-FO adds representative HTTP fail-open PASS, not official regression tests. Crash/write loss and other producer failure paths remain limits |
 | SC-39 | Isolate concurrent audit scopes and cleanup exact owned IDs | TM-13,TM-17 | test/s3-audit-isolation.test.ts | s3-audit-isolation.test.ts; audit-integration.test.ts | PASS (automated) | Client reconnection is not full Provider restart |
-| SC-40 | Review manual retention and least-privilege audit access | TM-15,TM-16 | docs/m3-integration-quang.md:59-67 | Manual policy review, M4-46 | NOT VERIFIED | 30-day manual policy; actual DB roles/cleanup operation unverified |
+| SC-40 | Review manual retention and least-privilege audit access | TM-15,TM-16 | docs/m3-integration-quang.md:59-68; db/prisma.ts; audit migration | M4-46 / E-RA: six boundary subcases, isolated ACL/CRUD, recorder insert and 12 HTTP 404 probes | PARTIAL | Approved <= cutoff matches all six existing simulations, including RET-03; no rerun or real manual-operation proof. Backend INSERT only; lead SELECT; authorized DBA SELECT/retention DELETE; no UPDATE; ordinary users/React no access. DB enforcement NOT VERIFIED, accepted for M4 demo only and required before production; no privileges changed |
 
 ## Security Infrastructure
 
