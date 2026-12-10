@@ -1,11 +1,11 @@
 # M3 — Ma trận kiểm thử React client (C3–C5, issue #25)
 
-Phạm vi: `client-demo/` trên nhánh `feat/m3-client-c3-c5`. Hợp đồng gốc: `docs/m3-token-logout-contract.md` (nhánh `feat/m3-oidc-persistence`, PR #27). API bảo vệ: PR #29 (`codex/s1-protected-profile`).
+Phạm vi: `client-demo/` (C3–C5, PR #30), đã vào `main` qua merge PR #27 tại `680da7f`; `main` hiện tại `cc61372` (merge PR #39, không đổi `client-demo/`). Hợp đồng: `docs/m3-token-logout-contract.md`. API bảo vệ: PR #29. Bằng chứng tích hợp sau merge ở mục "Tích hợp sau merge" bên dưới.
 
 ## Quy ước
 
 - **PASS** = test tự động đã chạy và mọi assertion đạt. **NOT RUN** = chưa thực thi. Không ghi PASS cho thứ chưa chạy.
-- Mọi test dưới đây là test đơn vị/component (vitest + happy-dom + React Testing Library). Provider và API được **mô phỏng bằng `fetch` stub**; ID Token ký thật bằng `jose` (khóa RSA sinh trong test). Đây **không** thay thế E2E với Provider/API thật.
+- Các dòng C3-xx/C4-xx/C5-xx/ST-01/M2-REG là test đơn vị/component (vitest + happy-dom + React Testing Library). Provider và API được **mô phỏng bằng `fetch` stub**; ID Token ký thật bằng `jose` (khóa RSA sinh trong test). Đây **không** thay thế E2E với Provider/API thật; E2E thật ở mục "Tích hợp sau merge".
 
 ## Lệnh và môi trường
 
@@ -79,11 +79,33 @@ Phạm vi: `client-demo/` trên nhánh `feat/m3-client-c3-c5`. Hợp đồng g�
 - `auth.test.ts`: kỳ vọng `scope` của authorize URL là scope mới (đổi có chủ đích theo hợp đồng).
 - `App.test.tsx`: Dashboard giờ gọi API bảo vệ nên (a) `fetch` mặc định được stub, (b) số lần gọi `fetch` đếm riêng token endpoint (vẫn đúng 1 lần đổi code), (c) stub token endpoint trả `{"sub":"user-1"}` cho `/protected/profile`.
 
+## Tích hợp sau merge: browser E2E với Provider/API thật
+
+| Mục | Giá trị |
+| --- | --- |
+| Code được kiểm thử | `main` `cc61372` + script E2E mở rộng trên nhánh `test/m4-client-browser-refresh` (chỉ đổi `identity-server/scripts/m3-browser-e2e.mjs` và tài liệu; `client-demo/src` giống `main`) |
+| CI `main` | push `680da7f` [run 48288800922](https://github.com/SE2026-T28/SE2026-T28/actions/runs/48288800922) và `cc61372` [run 48566360911](https://github.com/SE2026-T28/SE2026-T28/actions/runs/48566360911): SUCCESS 4/4 (`secrets`, `applications`, `frontend`, `backend`) |
+| Môi trường | Windows 11 Pro, Node 24.22.0, PostgreSQL 17.11 (driver native, instance do harness tạo), Chrome 158.0.8127.108 headless |
+| Lệnh | `client-demo/`: `npm ci && npm test && npm run typecheck && npm run build && npm audit --audit-level=high`. `identity-server/` (PowerShell): `$env:M3_BROWSER_E2E='1'; $env:M3_CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'; npm run test:isolated -- --driver=native` (tắt mọi `npm run dev` đang giữ port 5173 trước) |
+| `client-demo` | 187/187 PASS, typecheck PASS, build PASS (69 module), audit 0 vulnerabilities |
+| Harness | DB safety 7/7, backend 246/246, fixture song song 11/11 ×2, headers 2/2 PASS; `db:diff` "No difference detected"; users=0; owned instance đã dừng |
+
+Kịch bản Chrome (script đọc token từ `sessionStorage` chỉ để so sánh và gọi lại, không in ra):
+
+| ID | Bước | Kết quả |
+| --- | --- | --- |
+| E2E-01 | Login: password → MFA mock (không có `code` trước MFA) → consent → callback → Protected API, `api-sub` = `users.id` | PASS |
+| E2E-02 | Refresh thật: đặt `expires_at` của user đã lưu về quá khứ rồi reload → client xác minh lại ID Token, refresh tại Provider, gọi lại API; AT và RT đều khác bản cũ; AT mới gọi API 200 | PASS |
+| E2E-03 | RP logout (màn xác nhận của Provider) → về `/` có "You are logged out.", không có `api-sub`, `sessionStorage` không còn user | PASS |
+| E2E-04 (ECHO) | Provider echo `state` về `post_logout_redirect_uri` (đọc URL của navigation entry, chỉ lấy boolean); query đã bị xóa khỏi thanh địa chỉ | PASS |
+| E2E-05 (REV) | Sau logout: AT trước và sau refresh đều 401 ở API; RT trước và sau rotation đều `400 invalid_grant` tại `/token` | PASS |
+| E2E-06 | Reload sau logout: nút Login bật, không dữ liệu bảo vệ, không token | PASS |
+| E2E-07 | Refresh thất bại: login lại, thu hồi RT tại `/token/revocation` (200), đặt AT hết hạn rồi reload → "Your session expired", không `api-sub`, không token, Login bật; AT của grant đã thu hồi 401 | PASS |
+| CORS-LIVE | Browser tại `http://localhost:5173` gọi `/api/protected/profile` cross-origin với Bearer (E2E-01/02). Kiểm tay trên server chạy theo README (`13076b1`): preflight từ `http://localhost:5173` 204 (`Access-Control-Allow-Origin` đúng origin, `Allow-Headers: Authorization`), origin lạ 403 | PASS |
+
 ## Chưa chạy (NOT RUN)
 
 | ID | Ca | Trạng thái | Lý do / điều kiện |
 | --- | --- | --- | --- |
-| E2E-C3-C5 | Browser E2E: Login -> consent `api:read` -> dashboard + API thật -> refresh thật (xoay RT) -> Logout (màn xác nhận của Provider, thu hồi thật) -> quay về `/` -> Back/Reload, với **Provider thật (PR #27) và API thật (PR #29)** | **NOT RUN** | PR #27 và #29 chưa merge vào một commit tích hợp. Chạy sau khi có nhánh tích hợp; ghi kèm SHA, trình duyệt/phiên bản, HTTP status, boolean `has_token`, không ghi giá trị token/code/state. |
-| E2E-ECHO | Xác nhận trên Provider thật rằng `state` được echo ở post-logout redirect (đã đọc `lib/actions/end_session.js` của oidc-provider 9.12.2: có echo khi có `post_logout_redirect_uri`) | **NOT RUN** | Chỉ xác minh bằng đọc mã nguồn; client hoạt động cả khi không echo (có test). |
-| E2E-REV | Xác nhận Provider thật: sau thu hồi refresh token thì access token đã cấp bị từ chối ngay; refresh token cũ báo `invalid_grant` | **NOT RUN** | Hành vi phía Provider/API (PR #27/#29), client chỉ gọi revocation endpoint. |
-| CORS-LIVE | Preflight/CORS thật từ `http://localhost:5173` tới `/api/protected/profile` | **NOT RUN** | Cần API thật; test chỉ mô phỏng từ chối CORS bằng `fetch` reject `TypeError` (không phải phản hồi đọc được). |
+| BACK-LIVE | Nút Back của trình duyệt thật sau logout (bfcache) | **NOT RUN** | Chỉ có test component (C5-06, C5-09, C5-11); E2E chỉ kiểm reload. |
+| BROWSERS | Trình duyệt khác Chrome | **NOT RUN** | Phạm vi demo chỉ Chrome. |

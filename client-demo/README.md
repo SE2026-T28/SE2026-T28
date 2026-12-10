@@ -97,6 +97,10 @@ Thứ tự trong `logout()`:
 - Back/forward: khi trang được khôi phục từ bfcache (`pageshow` với `persisted`) ta ẩn ngay (đồng bộ) mọi dữ liệu phiên, xóa thông báo cũ, bật lại nút Login, đặt lại cờ chặn refresh của logout (`endLogoutGuard()`), xử lý cờ logout còn sót (`app04.logout.pending` / `app04.logout.revoke_failed`: đọc một lần rồi xóa, hiện thông báo/cảnh báo tương ứng) rồi mới chạy lại `restoreSession` (bất đồng bộ). `login()` cũng xóa hai cờ này trước khi chuyển hướng nên reload sau này không thể đăng xuất nhầm phiên mới. Reload sau logout không còn user trong store nên không có dữ liệu.
 - Token chỉ nằm trong `sessionStorage` qua store của `oidc-client-ts`; `localStorage` luôn rỗng (có test).
 
-### Chạy thử với Provider (PR #27) và API (PR #29)
+### Chạy thử với Provider và API thật
 
-PR #27 và #29 chưa merge vào `main` tại thời điểm viết. Cần một nhánh tích hợp chứa cả hai (ví dụ merge `feat/m3-oidc-persistence` và `codex/s1-protected-profile` vào một nhánh tạm), cấu hình theo `identity-server/.env.example` của PR #27 (PostgreSQL, `OIDC_ADAPTER_KEY`, `OIDC_COOKIE_KEYS`, CORS origin `http://localhost:5173`), chạy Identity Server ở `http://localhost:3000`, rồi `cp .env.example .env && npm run dev` và thử: Login (màn consent có `api:read`) -> dashboard + dữ liệu API -> chờ Access Token hết hạn (300 s) hoặc xóa nó để thấy refresh -> Logout (màn xác nhận của Provider) -> quay về `/`. Kết quả chạy thật được ghi ở `docs/m3-client-test-matrix.md`; hiện **chưa** có.
+Provider (PR #27) và API (PR #29) đã có trên `main` (merge `680da7f`). Chạy Identity Server ở `http://localhost:3000` theo `identity-server/README.md` (PostgreSQL, `OIDC_COOKIE_KEYS`, `OIDC_ADAPTER_KEY`, `MFA_CODE_PEPPER`, migration opt-in), rồi trong `client-demo/`: `cp .env.example .env && npm run dev` và thử: Login (password -> MFA mock -> consent có `api:read`) -> dashboard + dữ liệu API -> refresh -> Logout (màn xác nhận của Provider) -> quay về `/`.
+
+Để thấy refresh mà không chờ 300 s: trong DevTools, sửa `expires_at` của mục `oidc.user:…` trong `sessionStorage` về một thời điểm đã qua rồi reload; client xác minh lại ID Token, refresh bằng Refresh Token (xoay RT) rồi gọi lại API. Đừng xóa `access_token`: client coi phiên thiếu Access Token là hỏng và xóa phiên (không refresh).
+
+Kịch bản tự động tương đương (Chrome thật, Provider/API/PostgreSQL thật): `identity-server/scripts/m3-browser-e2e.mjs`, chạy bằng `M3_BROWSER_E2E=1 npm run test:isolated` trong `identity-server/` (xem README của Identity Server). Kết quả chạy thật ghi ở `docs/m3-client-test-matrix.md`.
