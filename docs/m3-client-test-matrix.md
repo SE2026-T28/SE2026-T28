@@ -1,23 +1,23 @@
 # M3 — Ma trận kiểm thử React client (C3–C5, issue #25)
 
-Phạm vi: `client-demo/` trên nhánh `feat/m3-client-c3-c5`. Hợp đồng gốc: `docs/m3-token-logout-contract.md` (nhánh `feat/m3-oidc-persistence`, PR #27). API bảo vệ: PR #29 (`codex/s1-protected-profile`).
+Phạm vi: `client-demo/` (C3–C5, PR #30), đã vào `main` qua merge PR #27 tại `680da7f`; `main` hiện tại `cc61372` (merge PR #39, không đổi `client-demo/`). Nhánh `test/m4-client-browser-refresh` (PR #41) sửa thêm thu hồi token trong `client-demo/src/session.ts` (`revokeAtProvider`) và thêm 1 test; các số liệu ở bảng dưới là của nhánh này. Hợp đồng: `docs/m3-token-logout-contract.md`. API bảo vệ: PR #29. Bằng chứng tích hợp sau merge ở mục "Tích hợp sau merge" bên dưới.
 
 ## Quy ước
 
 - **PASS** = test tự động đã chạy và mọi assertion đạt. **NOT RUN** = chưa thực thi. Không ghi PASS cho thứ chưa chạy.
-- Mọi test dưới đây là test đơn vị/component (vitest + happy-dom + React Testing Library). Provider và API được **mô phỏng bằng `fetch` stub**; ID Token ký thật bằng `jose` (khóa RSA sinh trong test). Đây **không** thay thế E2E với Provider/API thật.
+- Các dòng C3-xx/C4-xx/C5-xx/ST-01/M2-REG là test đơn vị/component (vitest + happy-dom + React Testing Library). Provider và API được **mô phỏng bằng `fetch` stub**; ID Token ký thật bằng `jose` (khóa RSA sinh trong test). Đây **không** thay thế E2E với Provider/API thật; E2E thật ở mục "Tích hợp sau merge".
 
 ## Lệnh và môi trường
 
 | Mục | Giá trị |
 | --- | --- |
-| Commit được kiểm thử | `a838c25` (sửa review PR #30 6022783087; trước đó `77d2dd9`) |
+| Commit được kiểm thử | Nhánh `test/m4-client-browser-refresh`, commit sửa review F41-01/F41-02 của PR #41 (SHA ghi trong comment trả lời review); trước đó `a838c25` (187 test, sửa review PR #30 6022783087) |
 | Lệnh | `cd client-demo && npm test && npm run typecheck && npm run build && npm audit --audit-level=high` |
-| Node | v24.22.1 (Windows 11); nhóm chốt 24.22.0 |
+| Node | v24.22.0 (Windows 11, đúng bản nhóm chốt) |
 | vitest / happy-dom | 5.0.4 / 21.0.4 |
-| `npm test` | 7 file, **187 test PASS**, 0 fail |
+| `npm test` | 7 file, **188 test PASS**, 0 fail |
 | `npm run typecheck` | PASS (không lỗi) |
-| `npm run build` | PASS (69 module, `dist/assets/index-*.js` 321.88 kB, gzip 96.67 kB) |
+| `npm run build` | PASS (69 module, `dist/assets/index-*.js` 322.17 kB, gzip 96.79 kB) |
 | `npm audit --audit-level=high` | PASS (`found 0 vulnerabilities`) |
 
 ## Ma trận
@@ -46,7 +46,7 @@ Phạm vi: `client-demo/` trên nhánh `feat/m3-client-c3-c5`. Hợp đồng g�
 | C4-08 | `invalid_grant`, lỗi mạng, không có refresh token -> xóa phiên | `m3.test.ts > … invalid_grant clears …`, `… a network failure during refresh …`, `… no refresh token …` | PASS |
 | C4-09 | Single-flight: nhiều caller một request refresh; caller muộn dùng token đã refresh | `m3.test.ts > … is single-flight …`, `… reuses a token another caller already refreshed …`, `C3 loadProfile > concurrent 401s trigger a single refresh`; StrictMode: `App.m3.test.tsx > … StrictMode causes one refresh` | PASS |
 | C5-01 | Thu hồi refresh token trước `signoutRedirect`; state đã xóa tại thời điểm điều hướng; URL có `id_token_hint`, `post_logout_redirect_uri`, `state` | `m3.test.ts > C5 logout > revokes the refresh token first, …` | PASS |
-| C5-02 | Thu hồi lỗi (HTTP 500 hoặc mạng) -> vẫn logout + cờ cảnh báo không nhạy cảm | `m3.test.ts > … revocation failure still logs out …`, `… revocation network error …` | PASS |
+| C5-02 | Thu hồi lỗi (HTTP 500 hoặc mạng) -> vẫn logout + cờ cảnh báo không nhạy cảm; HTTP 200 thân rỗng `text/plain` (đúng như oidc-provider 9.12.2 trả) là thu hồi thành công, không cảnh báo (RFC 7009 §2.2; trước bản sửa `revokeTokens()` của oidc-client-ts 3.5.0 coi đó là lỗi, xem E2E-10) | `m3.test.ts > … revocation failure still logs out …`, `… 200 with an empty text/plain body …`, `… revocation network error …` | PASS |
 | C5-03 | Không có refresh token -> thu hồi access token; không có `end_session_endpoint` -> logout cục bộ | `m3.test.ts > … without a refresh token …`, `… no end_session_endpoint …`; `App.m3.test.tsx > … Provider without end_session …` | PASS |
 | C5-04 | Quay về `/`: có/không có `state` echo, state lạ, truy cập thường; query bị xóa; cảnh báo 300 s hiện một lần | `m3.test.ts > C5 post-logout return > *` (5 test); `App.m3.test.tsx > … return from the Provider …`, `… return after a failed revocation …` | PASS |
 | C5-05 | Reload sau logout không có dữ liệu bảo vệ | `m3.test.ts > … after logout a reload finds no session`; `App.m3.test.tsx > … reload after logout …` | PASS |
@@ -79,11 +79,37 @@ Phạm vi: `client-demo/` trên nhánh `feat/m3-client-c3-c5`. Hợp đồng g�
 - `auth.test.ts`: kỳ vọng `scope` của authorize URL là scope mới (đổi có chủ đích theo hợp đồng).
 - `App.test.tsx`: Dashboard giờ gọi API bảo vệ nên (a) `fetch` mặc định được stub, (b) số lần gọi `fetch` đếm riêng token endpoint (vẫn đúng 1 lần đổi code), (c) stub token endpoint trả `{"sub":"user-1"}` cho `/protected/profile`.
 
+## Tích hợp sau merge: browser E2E với Provider/API thật
+
+| Mục | Giá trị |
+| --- | --- |
+| Code được kiểm thử | Nhánh `test/m4-client-browser-refresh` trên `main` `cc61372`: script E2E mở rộng (`identity-server/scripts/m3-browser-e2e.mjs`) + sửa thu hồi token của client (`client-demo/src/session.ts`, `revokeAtProvider`). Lần chạy E2E-01…10 dùng đúng working tree của commit sửa review F41-01/F41-02 (SHA ghi trong comment trả lời review PR #41) |
+| CI `main` | push `680da7f` [run 48288800922](https://github.com/SE2026-T28/SE2026-T28/actions/runs/48288800922) và `cc61372` [run 48566360911](https://github.com/SE2026-T28/SE2026-T28/actions/runs/48566360911): SUCCESS 4/4 (`secrets`, `applications`, `frontend`, `backend`) |
+| Môi trường | Windows 11 Pro, Node 24.22.0, PostgreSQL 17.11 (driver native, instance do harness tạo), Chrome 158.0.8127.108 headless |
+| Lệnh | `client-demo/`: `npm ci && npm test && npm run typecheck && npm run build && npm audit --audit-level=high`. `identity-server/` (PowerShell): `$env:M3_BROWSER_E2E='1'; $env:M3_CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'; npm run test:isolated -- --driver=native` (tắt mọi `npm run dev` đang giữ port 5173 trước) |
+| `client-demo` | 188/188 PASS, typecheck PASS, build PASS, audit 0 vulnerabilities |
+| Harness | DB safety 7/7, backend 246/246, fixture song song 11/11 ×2, headers 2/2 PASS; `db:diff` "No difference detected"; users=0; owned instance đã dừng |
+
+Kịch bản Chrome (script đọc token từ `sessionStorage` chỉ để so sánh và gọi lại, không in ra):
+
+| ID | Bước | Kết quả |
+| --- | --- | --- |
+| E2E-01 | Login: password → MFA mock (không có `code` trước MFA) → consent → callback → Protected API, `api-sub` = `users.id` | PASS |
+| E2E-02 | Refresh thật: đặt `expires_at` của user đã lưu về quá khứ rồi reload → client xác minh lại ID Token, refresh tại Provider, gọi lại API; AT và RT đều khác bản cũ; AT mới gọi API 200 | PASS |
+| E2E-03 | RP logout (màn xác nhận của Provider) → về `/` có "You are logged out.", không có `api-sub`, `sessionStorage` không còn user | PASS |
+| E2E-04 (ECHO) | Provider echo `state` về `post_logout_redirect_uri` (đọc URL của navigation entry, chỉ lấy boolean); query đã bị xóa khỏi thanh địa chỉ | PASS |
+| E2E-05 (REV) | Sau logout: AT trước và sau refresh đều 401 ở API; RT trước và sau rotation đều `400 invalid_grant` tại `/token` | PASS |
+| E2E-06 | Reload sau logout: nút Login bật, không dữ liệu bảo vệ, không token | PASS |
+| E2E-07 | Refresh thất bại: login lại, thu hồi RT tại `/token/revocation` (200), đặt AT hết hạn rồi reload → "Your session expired", không `api-sub`, không token, Login bật; AT của grant đã thu hồi 401 | PASS |
+| E2E-08 (BACK) | Back/Forward thật sau logout "Yes" (và lặp lại sau lần logout cuối): Back từng bước từ `/` sau logout ngược về mục `/interaction/:uid` đầu tiên của lần login gần nhất (mục form password sau logout đầu; mục consent sau logout cuối vì lần login đó không hỏi password), rồi Forward từng bước tới cuối; mỗi bước phải làm chỉ số lịch sử thay đổi (`Page.getNavigationHistory`), không thì FAIL. Thêm 10 bước Back/Forward liên tiếp không chờ (bấm dồn). Ở mỗi điểm dừng: không `api-sub`; trên origin React không có token. Tổng của cả lượt chạy (gồm E2E-08, các bước Back/Forward của E2E-09 và các lần mở lại `/`): 24 điểm kiểm (8 trang Provider: `/interaction/:uid`, `/session/end`, `/`; 16 trang React), 13 lần trang React được khôi phục từ bfcache (`pageshow persisted`), đều không có dữ liệu/token. Sau đó mở `/`: Login bật; Login tiếp theo phải qua password + MFA (phiên Provider không bị khôi phục) | PASS |
+| E2E-09 (STAY) | "No, stay signed in": về `/` với "You are logged out.", không dữ liệu, không token; AT 401, RT `invalid_grant`. Back về trang xác nhận: script bắt buộc Provider hiện lại form xác nhận, bấm lại "No, stay signed in" và phải quay về app, không dữ liệu. Login tiếp theo đi thẳng tới consent (phiên Provider còn, không hỏi password/MFA), API 200 | PASS |
+| E2E-10 | Sau mỗi logout (Yes và Stay) không hiện cảnh báo "Token revocation failed" khi thu hồi thành công. Trước bản sửa: luôn hiện, vì Provider trả 200 `text/plain` rỗng mà `revokeTokens()` của oidc-client-ts từ chối Content-Type không phải JSON | PASS |
+| CORS-LIVE | Browser tại `http://localhost:5173` gọi `/api/protected/profile` cross-origin với Bearer (E2E-01/02). Kiểm tay trên server chạy theo README (`13076b1`): preflight từ `http://localhost:5173` 204 (`Access-Control-Allow-Origin` đúng origin, `Allow-Headers: Authorization`), origin lạ 403 | PASS |
+
 ## Chưa chạy (NOT RUN)
 
 | ID | Ca | Trạng thái | Lý do / điều kiện |
 | --- | --- | --- | --- |
-| E2E-C3-C5 | Browser E2E: Login -> consent `api:read` -> dashboard + API thật -> refresh thật (xoay RT) -> Logout (màn xác nhận của Provider, thu hồi thật) -> quay về `/` -> Back/Reload, với **Provider thật (PR #27) và API thật (PR #29)** | **NOT RUN** | PR #27 và #29 chưa merge vào một commit tích hợp. Chạy sau khi có nhánh tích hợp; ghi kèm SHA, trình duyệt/phiên bản, HTTP status, boolean `has_token`, không ghi giá trị token/code/state. |
-| E2E-ECHO | Xác nhận trên Provider thật rằng `state` được echo ở post-logout redirect (đã đọc `lib/actions/end_session.js` của oidc-provider 9.12.2: có echo khi có `post_logout_redirect_uri`) | **NOT RUN** | Chỉ xác minh bằng đọc mã nguồn; client hoạt động cả khi không echo (có test). |
-| E2E-REV | Xác nhận Provider thật: sau thu hồi refresh token thì access token đã cấp bị từ chối ngay; refresh token cũ báo `invalid_grant` | **NOT RUN** | Hành vi phía Provider/API (PR #27/#29), client chỉ gọi revocation endpoint. |
-| CORS-LIVE | Preflight/CORS thật từ `http://localhost:5173` tới `/api/protected/profile` | **NOT RUN** | Cần API thật; test chỉ mô phỏng từ chối CORS bằng `fetch` reject `TypeError` (không phải phản hồi đọc được). |
+| PROVIDER-PAGES | Trang lỗi của Provider khi Back vào lịch sử | Ghi nhận, không chặn | Trong E2E-08 chỉ gặp một loại: trang JSON lỗi khi Back vào `/interaction/:uid` của lần login/consent đã xong (4 điểm dừng). Không có dữ liệu bảo vệ, Forward/mở `/` dùng tiếp được. Trang lỗi thô, thuộc phạm vi Provider (Quang). |
+| LOGOUT-DETAILS | Trang lỗi `could not find logout details` mà trưởng nhóm gặp khi bấm Back/Forward nhiều lần | **Chưa tái hiện** | E2E-08/09 (Back/Forward từng bước tới trang login, bấm dồn, bấm lại trang xác nhận cũ) không gặp. Trong oidc-provider 9.12.2, `checkXsrf` (`lib/shared/xsrf.js`) trả lỗi này khi phiên Provider không còn `state` của yêu cầu logout, ví dụ form xác nhận được gửi lại sau khi logout của phiên đó đã xong hoặc phiên đã bị xóa (`xsrf` sai khi còn `state` thì là `xsrf token invalid`). Đây là trang lỗi mặc định của Provider: không có dữ liệu bảo vệ, không khôi phục phiên, nhưng không có đường quay lại app. Đề xuất `renderError` riêng thuộc phạm vi Provider (Quang). Cần bước tái hiện cụ thể (Chrome có giao diện). |
+| BROWSERS | Trình duyệt khác Chrome | **NOT RUN** | Phạm vi demo chỉ Chrome. |
