@@ -340,12 +340,20 @@ test("expired challenge is persisted as EXPIRED and cannot verify", async () => 
   const userId = users[4]!;
   const service = makeService({ makeCode: () => "987654" });
   const created = await service.createChallenge(challengeInput(userId, "mfa-expiry-check-0001"));
-  await getPrisma().$executeRaw`
+  // Expire only this row. Advancing the service clock would run global cleanup
+  // in the future and could expire another test file's live challenge.
+  const expiredAt = new Date(Date.now() - 1_000);
+  const createdAt = new Date(expiredAt.getTime() - MFA_CHALLENGE_TTL_MS);
+
+  const updated = await getPrisma().$executeRaw`
     UPDATE "mfa_challenges"
-    SET "created_at" = CURRENT_TIMESTAMP - INTERVAL '2 seconds',
-        "expires_at" = CURRENT_TIMESTAMP - INTERVAL '1 second'
+    SET "created_at" = ${createdAt},
+        "expires_at" = ${expiredAt}
     WHERE "id" = ${created.challenge.id}::uuid
+      AND "status" = 'PENDING'
   `;
+
+  assert.equal(updated, 1);
 
   const result = await service.verifyPendingChallenge({
     interactionUid: "mfa-expiry-check-0001",
