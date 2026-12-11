@@ -55,7 +55,7 @@ async function withLateRefreshState(run: (api: Api) => Promise<void>, options: {
     });
     const refresh = (refreshToken: string) => token({ grant_type: "refresh_token", client_id: "app04-react-demo", refresh_token: refreshToken, resource });
     const profile = (bearer: string) => fetch(`${issuer}/api/protected/profile`, { headers: { authorization: `Bearer ${bearer}` } });
-    // Same request the client's userManager.revokeTokens(["refresh_token"]) sends (public client, no secret).
+    // Same request the client's revokeAtProvider(um, refresh_token, "refresh_token") sends (public client, no secret).
     const revoke = (refreshToken: string) => fetch(`${issuer}/token/revocation`, {
       method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", connection: "close" },
       body: new URLSearchParams({ client_id: "app04-react-demo", token: refreshToken, token_type_hint: "refresh_token" }),
@@ -146,7 +146,7 @@ test("F-04 T2: full client logout sequence with stale RT1/id_token1 leaves nothi
 
 test("F-04 T3: revocation request fails, end_session alone (stale id_token1) still kills RT2/AT2", async () => {
   await withLateRefreshState(async api => {
-    // Client path where revokeTokens failed: no revocation request reached the Provider.
+    // Client path where revocation failed: no revocation request reached the Provider.
     const ended = await api.endSession(api.tokens1.id_token);
     assert.equal(ended!.status, 303);
     assert.equal(ended!.headers.get("location"), "http://localhost:5173/");

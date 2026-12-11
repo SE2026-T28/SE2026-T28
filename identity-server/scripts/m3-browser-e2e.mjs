@@ -87,6 +87,11 @@ async function startBrowser() {
   });
   browser = new Cdp(ws);
   await browser.command('Page.enable');
+  // Record bfcache restores (pageshow.persisted) so the run reports whether Back/Forward restored
+  // React pages from bfcache or loaded them again; the count is printed, never page content.
+  await browser.command('Page.addScriptToEvaluateOnNewDocument', {
+    source: "addEventListener('pageshow', e => { if (e.persisted) sessionStorage.setItem('m3.e2e.bfcache', String(Number(sessionStorage.getItem('m3.e2e.bfcache') ?? 0) + 1)); });",
+  });
   await browser.command('Runtime.enable');
   return browser;
 }
@@ -164,25 +169,35 @@ async function run() {
     const body = await response.json().catch(() => ({}));
     return `${response.status} ${body.error ?? ''}`.trim();
   }
-  async function loginThroughProvider() {
+  // expect: 'password' (no Provider session: password + MFA required) or 'consent' (Provider session
+  // still alive, e.g. after "No, stay signed in": the Provider skips password/MFA, prompt=consent stays).
+  async function loginThroughProvider(expect = 'password') {
     await tab.command('Page.navigate', { url: clientOrigin });
     // Vite can reload the page once after re-optimizing dependencies for a new environment, which
     // drops a click made just before (seen on Windows: fresh document, no request to the Provider).
-    // Click again, at most every 3 s, until the Provider login form is reached.
+    // Click again, at most every 3 s, until the Provider login form (or consent) is reached.
     let lastClick = 0;
-    await waitUntil(async () => {
-      if (await tab.evaluate("Boolean(document.querySelector('input[name=email]'))")) return true;
+    const landed = await waitUntil(async () => {
+      if (await tab.evaluate("Boolean(document.querySelector('input[name=email]'))")) return 'password';
+      if (await tab.evaluate("Boolean(document.querySelector('button[name=allow][value=yes]'))")) return 'consent';
       if (Date.now() - lastClick > 3000 && await tab.evaluate(loginEnabled)) {
         lastClick = Date.now();
         await tab.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Login')?.click()");
       }
       return false;
     }, 'Provider login form', 45000);
+    if (landed !== expect) throw new Error(`Login reached ${landed}, expected ${expect}`);
+    if (landed === 'password') await passwordAndMfa();
+    return consentAndProfile();
+  }
+  async function passwordAndMfa() {
     await tab.evaluate(`document.querySelector('input[name=email]').value = ${JSON.stringify(email)}; document.querySelector('input[name=password]').value = ${JSON.stringify(password)}; document.querySelector('form').requestSubmit()`);
     const demoCode = await waitUntil(() => tab.evaluate("document.querySelector('aside code')?.textContent"), 'mock MFA challenge');
     const prematureCode = await tab.evaluate("new URL(location.href).searchParams.has('code')");
     if (prematureCode) throw new Error('Password bypassed MFA');
     await tab.evaluate(`document.querySelector('input[name=code]').value = ${JSON.stringify(demoCode)}; document.querySelector('form').requestSubmit()`);
+  }
+  async function consentAndProfile() {
     await waitUntil(() => tab.evaluate("Boolean(document.querySelector('button[name=allow][value=yes]'))"), 'Provider consent');
     await tab.evaluate("document.querySelector('button[name=allow][value=yes]').click()");
     const profileSub = await waitUntil(() => tab.evaluate("document.querySelector('[data-testid=api-sub]')?.textContent"), 'protected API profile', 45000);
@@ -190,6 +205,87 @@ async function run() {
     const tokens = await storedTokens();
     if (!tokens?.accessToken || !tokens.refreshToken) throw new Error('Browser did not retain the API Access Token and Refresh Token');
     return tokens;
+  }
+
+  const revokeWarning = "document.body?.innerText.includes('Token revocation failed')";
+  // Logout from the dashboard and answer the Provider confirmation ('yes' = also end the Provider session).
+  async function logoutAndConfirm(choice) {
+    await tab.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Logout')?.click()");
+    await waitUntil(() => tab.evaluate("Boolean(document.getElementById('op.logoutForm'))"), 'Provider logout confirmation');
+    await clickLogoutChoice(choice);
+    await waitUntil(() => tab.evaluate("document.body?.innerText.includes('You are logged out')"), 'React logout return', 45000);
+  }
+  async function clickLogoutChoice(choice) {
+    const button = choice === 'yes'
+      ? "document.querySelector('button[name=logout][value=yes]')"
+      : "[...document.querySelectorAll('button[form=\"op.logoutForm\"]')].find(b => !b.name)";
+    if (!await tab.evaluate(`Boolean(${button})`)) throw new Error(`Provider logout choice ${choice} not found`);
+    await tab.evaluate(`${button}.click()`);
+  }
+  // Wherever Back/Forward lands, the React origin must hold no protected data and no tokens. Pages of the
+  // Provider origin cannot read the React sessionStorage; they are checked for protected data only.
+  // Only fixed labels, origins and paths are recorded, never page text, query strings or tokens.
+  const providerErrors = new Set();
+  const history = { stops: 0, providerStops: 0, clientStops: 0, paths: new Set() };
+  async function assertSafeHere(label) {
+    const here = await waitUntil(() => tab.evaluate(`document.readyState === 'complete' && ({
+      origin: location.origin, path: location.pathname, text: document.body?.innerText ?? '' })`), `${label}: page settled`, 45000);
+    if (await hasProtectedData()) throw new Error(`${label}: protected data rendered`);
+    if (here.origin === clientOrigin && await storedTokens()) throw new Error(`${label}: tokens restored`);
+    if (here.origin !== clientOrigin) {
+      // Classify Provider error pages by a fixed kind; the page text itself is never printed.
+      const kind = /could not find logout details/i.test(here.text) ? 'logout-details'
+        : /xsrf token invalid/i.test(here.text) ? 'xsrf'
+          : /"error":\s*\{/.test(here.text) ? `json-error ${here.path.replace(/\/interaction\/[^/]+/, '/interaction/:uid')}`
+            : /oops! something went wrong/i.test(here.text) ? 'provider-error' : null;
+      if (kind) providerErrors.add(`${label} [${kind}]`);
+    }
+    history.stops++;
+    if (here.origin === clientOrigin) history.clientStops++; else history.providerStops++;
+    history.paths.add(here.origin === clientOrigin ? `client${here.path}` : `provider${here.path.replace(/\/interaction\/[^/]+/, '/interaction/:uid')}`);
+    return here;
+  }
+  const historyIndex = async () => (await tab.command('Page.getNavigationHistory')).currentIndex;
+  // Each step must really move in the session history (CDP evaluate has no user gesture; a skipped
+  // entry or a no-op would otherwise let every check run on the same logged-out page).
+  async function walkHistory(steps, label) {
+    for (const [index, step] of steps.entries()) {
+      const before = await historyIndex();
+      await tab.evaluate(`history.${step}()`).catch(() => {});
+      await waitUntil(async () => (await historyIndex()) !== before, `${label} #${index + 1} ${step}: history moved`, 15000);
+      await delay(1000);
+      await assertSafeHere(`${label} #${index + 1} ${step}`);
+    }
+  }
+  // Back to the first /interaction/:uid entry of the latest login (password form after a full logout,
+  // consent when the Provider session was kept), then Forward to the end.
+  async function walkWholeLogin(label) {
+    const { currentIndex, entries } = await tab.command('Page.getNavigationHistory');
+    const isLogin = entry => entry.url.startsWith('http') && new URL(entry.url).origin !== clientOrigin
+      && new URL(entry.url).pathname.startsWith('/interaction/');
+    let i = currentIndex;
+    while (i > 0 && !isLogin(entries[i])) i--;     // skip post-logout, /session/end and dashboard entries
+    while (i > 0 && isLogin(entries[i - 1])) i--;  // first page of the latest login (password form)
+    const backSteps = currentIndex - i;
+    if (backSteps < 3) throw new Error(`${label}: history too short to reach the Provider login (${backSteps})`);
+    const providerBefore = history.providerStops;
+    await walkHistory(Array(backSteps).fill('back'), `${label} back`);
+    if ((await historyIndex()) !== i) throw new Error(`${label}: did not reach the Provider login entry`);
+    if (history.providerStops === providerBefore) throw new Error(`${label}: no Provider page visited`);
+    await walkHistory(Array(backSteps).fill('forward'), `${label} forward`);
+  }
+  // Rapid Back/Forward without waiting, as a user clicking repeatedly; then let the browser settle.
+  async function burstHistory(steps) {
+    const before = await historyIndex();
+    let moved = false;
+    for (const step of steps) {
+      await tab.evaluate(`history.${step}()`).catch(() => {});
+      await delay(150);
+      if ((await historyIndex().catch(() => before)) !== before) moved = true;
+    }
+    await delay(3000);
+    if (!moved && (await historyIndex()) === before) throw new Error('burst: history never moved');
+    await assertSafeHere('burst');
   }
 
   // 1. password → MFA → consent → callback → Protected API.
@@ -207,12 +303,10 @@ async function run() {
   if (await apiStatus(second.accessToken) !== 200) throw new Error('Refreshed Access Token rejected by the API');
 
   // 3. C5 RP logout: revoke + Provider confirmation, back on the React app with no protected data.
-  await tab.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Logout')?.click()");
-  await waitUntil(() => tab.evaluate("Boolean(document.getElementById('op.logoutForm')) || document.body?.innerText.includes('You are logged out')"), 'Provider logout confirmation');
-  const confirmation = await tab.evaluate("Boolean(document.getElementById('op.logoutForm'))");
-  if (confirmation) await tab.evaluate("document.querySelector('button[name=logout][value=yes]').click()");
-  await waitUntil(() => tab.evaluate("document.body?.innerText.includes('You are logged out')"), 'React logout return', 45000);
+  await logoutAndConfirm('yes');
   if (await hasProtectedData()) throw new Error('Protected data remained after logout');
+  // The Provider answers revocation with 200 + empty text/plain; that is a success (RFC 7009).
+  if (await tab.evaluate(revokeWarning)) throw new Error('Successful revocation reported as failed');
   // The navigation entry keeps the URL the Provider redirected to; only booleans leave the page.
   const logoutReturn = await tab.evaluate(`(() => {
     const entry = new URL(performance.getEntriesByType('navigation')[0].name);
@@ -230,9 +324,19 @@ async function run() {
   await reloadAndWait(loginEnabled, 'Login after reload');
   if (await hasProtectedData() || await storedTokens()) throw new Error('Reload after logout restored protected state');
 
+  // 4b. Back/Forward after logout: step back through every history entry down to the first Provider
+  //     page of the latest login, then forward to the end, plus a rapid burst. No entry restores the
+  //     session or shows protected data; afterwards the app is usable and the Provider session stays ended.
+  await walkWholeLogin('after logout');
+  await burstHistory(['back', 'back', 'back', 'forward', 'back', 'forward', 'forward', 'forward', 'back', 'forward']);
+  await tab.command('Page.navigate', { url: clientOrigin });
+  await waitUntil(() => tab.evaluate(loginEnabled), 'Login after Back/Forward', 45000);
+  await assertSafeHere('app after Back/Forward');
+
   // 5. C4 refresh failure: a fresh login whose Refresh Token is revoked at the Provider; the next refresh
   //    fails and the client must clear its session instead of keeping a fake logged-in UI.
-  const third = await loginThroughProvider();
+  // Password + MFA are asked again: Back/Forward did not bring the ended Provider session back.
+  const third = await loginThroughProvider('password');
   const revoked = await fetch(`${context.baseUrl}/token/revocation`, {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ token: third.refreshToken, token_type_hint: 'refresh_token', client_id: 'app04-react-demo' }),
@@ -244,7 +348,35 @@ async function run() {
   if (await storedTokens()) throw new Error('Tokens remained after failed refresh');
   if (!await tab.evaluate(loginEnabled)) throw new Error('Login not offered after failed refresh');
   if (await apiStatus(third.accessToken) !== 401) throw new Error('Access Token of revoked grant still accessed API');
-  console.log('M3 browser E2E PASS: password→MFA→consent→callback→profile→refresh (AT+RT rotated)→RP logout (state echoed, AT1/AT2 401, RT1/RT2 invalid_grant)→reload no data→re-login→RT revoked→refresh fails→session cleared.');
+  // 6. "No, stay signed in" (F41-02): the React logout already happened before the Provider page (tokens
+  //    revoked, local state cleared), so the app is logged out either way; the choice only keeps the
+  //    Provider session. Login then skips password/MFA (Provider SSO) but still asks consent.
+  const fourth = await loginThroughProvider('consent'); // Provider session of step 5 is still alive
+  await logoutAndConfirm('stay');
+  if (await hasProtectedData() || await storedTokens()) throw new Error('Stay signed in kept protected state in the app');
+  if (await tab.evaluate(revokeWarning)) throw new Error('Successful revocation reported as failed (stay signed in)');
+  if (await apiStatus(fourth.accessToken) !== 401) throw new Error('Access Token still accessed API after stay-signed-in logout');
+  if (await refreshAtProvider(fourth.refreshToken) !== '400 invalid_grant') throw new Error('Refresh Token still usable after stay-signed-in logout');
+  // Back to the (re-rendered) Provider confirmation and answer again: a stale page must not restore anything.
+  await walkHistory(['back'], 'stay: back to confirmation');
+  if (!await tab.evaluate("Boolean(document.getElementById('op.logoutForm'))")) throw new Error('Back did not show the Provider logout confirmation again');
+  await clickLogoutChoice('stay');
+  await waitUntil(() => tab.evaluate(`location.origin === ${JSON.stringify(clientOrigin)} && document.readyState === 'complete'`), 'app after answering the old confirmation', 45000);
+  await assertSafeHere('stay: confirmation answered again');
+  await walkHistory(['back', 'forward'], 'stay');
+  const fifth = await loginThroughProvider('consent');
+  if (await apiStatus(fifth.accessToken) !== 200) throw new Error('Login after stay signed in did not reach the API');
+  await logoutAndConfirm('yes'); // end the Provider session too
+  if (await tab.evaluate(revokeWarning)) throw new Error('Successful revocation reported as failed (final logout)');
+  await walkWholeLogin('final');
+  await burstHistory(['back', 'forward', 'back', 'back', 'forward', 'forward']);
+  await tab.command('Page.navigate', { url: clientOrigin });
+  await waitUntil(() => tab.evaluate(loginEnabled), 'Login after final logout', 45000);
+  await assertSafeHere('app after final logout');
+  const bfcacheRestores = Number(await tab.evaluate("sessionStorage.getItem('m3.e2e.bfcache') ?? 0"));
+  console.log(`M3 browser E2E history: ${history.stops} stops (${history.providerStops} Provider, ${history.clientStops} React), bfcache restores of React pages: ${bfcacheRestores}, visited: ${[...history.paths].sort().join(' ')}`);
+  if (providerErrors.size) console.log(`M3 browser E2E note: Provider error page seen during history walk at: ${[...providerErrors].join('; ')} (no protected data, app usable afterwards)`);
+  console.log('M3 browser E2E PASS: password→MFA→consent→callback→profile→refresh (AT+RT rotated)→RP logout (state echoed, AT1/AT2 401, RT1/RT2 invalid_grant)→reload no data→Back/Forward (+burst) no data/no session→re-login needs password+MFA→RT revoked→refresh fails→session cleared→stay signed in: app logged out, AT 401/RT invalid_grant, next Login consent only→Back/Forward safe.');
 }
 
 try { await run(); }

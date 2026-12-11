@@ -668,6 +668,21 @@ describe("C5 logout", () => {
     expect(dump).not.toContain(SECRET_AT);
   });
 
+  it("200 with an empty text/plain body (oidc-provider 9.12.2) counts as revoked: no warning", async () => {
+    const um = makeUm();
+    await seed(um);
+    stubFetch((url) => {
+      if (url.endsWith("/token/revocation")) {
+        return new Response("", { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const assign = captureNavigation();
+    await runLogout(um, assign);
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem(LOGOUT_WARNING_KEY)).toBeNull();
+  });
+
   it("revocation network error is handled the same way", async () => {
     const um = makeUm();
     await seed(um);
