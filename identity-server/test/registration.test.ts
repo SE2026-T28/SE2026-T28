@@ -113,3 +113,27 @@ test("Registration CORS chỉ cho phép origin của React demo", async () => {
   });
   assert.equal(denied.status, 403);
 });
+
+test("Registration accepts configured React origin", async () => {
+  const response = await fetch(`${context.baseUrl}/api/users/register`, {
+    method: "POST", headers: { "Content-Type": "application/json", Origin: "http://localhost:5173" },
+    body: JSON.stringify({ email: context.fixtures.email(), password: "A1-Test-Password-123!" }),
+  });
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get("access-control-allow-origin"), "http://localhost:5173");
+});
+
+test("Registration rejects untrusted POST origin", async () => {
+  const response = await fetch(`${context.baseUrl}/api/users/register`, {
+    method: "POST", headers: { "Content-Type": "application/json", Origin: "http://localhost:5174" },
+    body: JSON.stringify({ email: context.fixtures.email(), password: "A1-Test-Password-123!" }),
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: { code: "ORIGIN_NOT_ALLOWED", message: "Origin không được phép truy cập API đăng ký." } });
+});
+
+test("Registration permits server-to-server POST without Origin and sends no CORS grant", async () => {
+  const response = await register(context.fixtures.email(), "A1-Test-Password-123!");
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+});

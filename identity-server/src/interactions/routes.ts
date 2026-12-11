@@ -70,6 +70,7 @@ export function interactionRouter(provider: Provider, authenticateUser?: Authent
   const failures = new Map<string, { count: number; expires: number }>();
   const pending = new Map<string, number>();
   const processingUids = new Set<string>();
+  const processingMfaUids = new Set<string>();
 
   function emailKey(email: string): string {
     return `email:${createHmac("sha256", rateKey).update(email).digest("hex")}`;
@@ -221,6 +222,9 @@ export function interactionRouter(provider: Provider, authenticateUser?: Authent
       if (!mfa) return res.sendStatus(404);
       const interaction = await details(req, res);
       if (interaction.prompt.name !== "login") return res.sendStatus(400);
+      if (processingMfaUids.has(interaction.uid)) return res.sendStatus(409);
+      processingMfaUids.add(interaction.uid);
+      try {
       const csrf = req.body?.csrf;
       if (!mfaForms.validate(interaction.uid, csrf)) return res.sendStatus(403);
       const browserBinding = readMfaBrowserBinding(req);
@@ -261,6 +265,9 @@ export function interactionRouter(provider: Provider, authenticateUser?: Authent
             uid: interaction.uid, csrfToken: mfaForms.issue(interaction.uid, pending.expiresAt),
             expiresAt: pending.expiresAt, demoCode: pending.demoCode, error: "invalid_code",
           }));
+      }
+      } finally {
+        processingMfaUids.delete(interaction.uid);
       }
     } catch (error) { handleInteractionError(error, res, next); }
   });

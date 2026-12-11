@@ -10,6 +10,7 @@ A1 được mount vào Express application của O1. O1 vẫn là nền tảng d
 - Unique email tại PostgreSQL; trả `409 EMAIL_EXISTS` khi trùng.
 - Response chỉ chứa `id`, `email`, `createdAt`.
 - Registration route dùng CORS allowlist riêng theo `OIDC_CORS_ORIGIN`.
+- Registration không dùng CSRF token: route không dùng cookie/session xác thực; cross-origin requests phải có đúng `Origin` bằng `OIDC_CORS_ORIGIN`, còn requests không có `Origin` được phép cho curl/server-to-server clients. Đây là origin policy, không phải browser CSRF protection cho một authenticated action.
 - Dùng một Express app và một HTTP server; `server.ts` là entry point duy nhất.
 
 ## Yêu cầu
