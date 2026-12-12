@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { connect } from 'node:net';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -22,6 +23,19 @@ let vite;
 let chrome;
 let browser;
 let profileDir;
+
+// True when something already accepts TCP connections on the port (IPv4 or IPv6 loopback).
+// The script never stops such a process: it only reports the conflict.
+async function portInUse(port) {
+  const attempt = host => new Promise(resolveAttempt => {
+    const socket = connect({ port, host });
+    const done = result => { socket.destroy(); resolveAttempt(result); };
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+    socket.setTimeout(1000, () => done(false));
+  });
+  return (await attempt('127.0.0.1')) || (await attempt('::1'));
+}
 
 async function waitUntil(check, label, timeoutMs = 30000) {
   const end = Date.now() + timeoutMs;
@@ -112,6 +126,11 @@ async function run() {
   }));
   if (registered.status !== 201) throw new Error('Browser fixture registration failed');
   const { user } = await registered.json();
+  // An HTTP 200 on :5173 would not prove it is the Vite started below (a stale dev server could answer),
+  // so refuse to start when the port is taken and later require our own child to be alive.
+  if (await portInUse(5173)) {
+    throw new Error('M3 browser E2E environment conflict: port 5173 is already in use by another process. Stop that process yourself (for example a running `npm run dev` in client-demo) and rerun; this script does not stop processes it did not start.');
+  }
   vite = spawn(process.execPath, [join(clientRoot, 'node_modules/vite/bin/vite.js'), '--host', 'localhost', '--port', '5173', '--strictPort'], {
     cwd: clientRoot, stdio: 'ignore', env: {
       ...process.env,
@@ -123,7 +142,11 @@ async function run() {
       VITE_API_RESOURCE: `${context.baseUrl}/api`,
     },
   });
-  await waitUntil(async () => (await fetch(clientOrigin)).status === 200, 'React Vite server');
+  let viteExit;
+  vite.once('exit', (code, signal) => { viteExit = `code=${code};signal=${signal ?? 'none'}`; });
+  // waitUntil swallows errors thrown by its check, so a dead child ends the wait and is reported after it.
+  await waitUntil(async () => Boolean(viteExit) || (await fetch(clientOrigin)).status === 200, 'React Vite server');
+  if (viteExit) throw new Error(`M3 browser E2E environment failure: the Vite child exited (${viteExit}) before it was confirmed ready; any HTTP answer on :5173 came from another process (port conflict).`);
   const tab = await startBrowser();
   const apiResource = `${context.baseUrl}/api`;
   // Tokens are read from the React session store only to compare and replay them here; never print them.
