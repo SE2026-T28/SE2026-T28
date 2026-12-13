@@ -38,9 +38,46 @@ try {
     for (const [key, value] of Object.entries({ client_id: "app04-react-demo", response_type: "code", redirect_uri: "http://localhost:5173/callback", scope: "openid email offline_access", state, nonce: `${state}-nonce`, prompt: "consent", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" })) auth.searchParams.set(key, value);
     const started = await request(auth), loginPath = started.headers.get("location"); if (started.status !== 303 || !loginPath) throw new Error("authorization did not start");
     const html = await (await request(new URL(loginPath, issuer))).text(), csrf = html.match(/name="csrf" value="([a-f0-9]+)"/)?.[1]; if (!csrf) throw new Error("login csrf missing");
-    return { jar, request, loginPath, csrf };
+    return { jar, request, loginPath, csrf, verifier };
   };
   const post = (request: (url: URL | string, init?: RequestInit) => Promise<Response>, path: string, fields: Record<string, string>) => request(new URL(path, issuer), { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields) });
+  const success = await flow("m4-success");
+  const successPassword = await post(success.request, `${success.loginPath}/login`, { email, password, csrf: success.csrf });
+  if (successPassword.status !== 200) throw new Error("success password path did not execute");
+  const successHtml = await successPassword.text();
+  const successCsrf = successHtml.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
+  const successMfa = successHtml.match(/MOCK — LOCAL\/TEST ONLY:<\/strong> <code>(\d{6})<\/code>/)?.[1];
+  if (!successCsrf || !successMfa) throw new Error("success MFA setup did not execute");
+  const successMfaResponse = await post(success.request, `${success.loginPath}/mfa`, { csrf: successCsrf, code: successMfa });
+  if (successMfaResponse.status !== 303) throw new Error("success MFA path did not execute");
+  let callback: URL | undefined = new URL(successMfaResponse.headers.get("location")!, issuer);
+  for (let step = 0; step < 12 && callback.origin === issuer; step++) {
+    if (callback.pathname.startsWith("/interaction/")) {
+      const html = await (await success.request(callback)).text();
+      const csrf = html.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
+      if (!csrf) throw new Error("consent CSRF missing");
+      const consent = await post(success.request, `${callback.pathname}/consent`, { allow: "yes", csrf });
+      if (consent.status !== 303) throw new Error("consent did not execute");
+      callback = new URL(consent.headers.get("location")!, issuer);
+      continue;
+    }
+    const response = await success.request(callback);
+    if (response.status !== 303) throw new Error("success redirect did not execute");
+    callback = new URL(response.headers.get("location")!, issuer);
+  }
+  if (callback.origin !== "http://localhost:5173") throw new Error("OAuth callback did not execute");
+  const authorizationCode = callback.searchParams.get("code");
+  if (!authorizationCode) throw new Error("authorization code missing");
+  const exchanged = await fetch(`${issuer}/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", client_id: "app04-react-demo", redirect_uri: "http://localhost:5173/callback", code: authorizationCode, code_verifier: success.verifier }) });
+  if (exchanged.status !== 200) throw new Error("authorization-code exchange failed");
+  const tokens = await exchanged.json() as { access_token?: string; refresh_token?: string };
+  if (!tokens.access_token) throw new Error("access token missing");
+  if (!tokens.refresh_token) throw new Error("refresh token missing");
+  const refreshed = await fetch(`${issuer}/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "refresh_token", client_id: "app04-react-demo", refresh_token: tokens.refresh_token }) });
+  if (refreshed.status !== 200) throw new Error("refresh-token exchange failed");
+  const rotated = await refreshed.json() as { refresh_token?: string };
+  if (!rotated.refresh_token) throw new Error("rotated refresh token missing");
+  if (rotated.refresh_token === tokens.refresh_token) throw new Error("refresh token did not rotate");
   const wrongPasswordFlow = await flow("m4-wrong-password"); const wrongPasswordResponse = await post(wrongPasswordFlow.request, `${wrongPasswordFlow.loginPath}/login`, { email, password: wrongPassword, csrf: wrongPasswordFlow.csrf });
   if (wrongPasswordResponse.status !== 401 || !(await wrongPasswordResponse.text()).includes("Email hoặc mật khẩu không chính xác")) throw new Error("wrong-password path did not execute");
   const wrongMfaFlow = await flow("m4-wrong-mfa"); const passwordResult = await post(wrongMfaFlow.request, `${wrongMfaFlow.loginPath}/login`, { email, password, csrf: wrongMfaFlow.csrf });
@@ -58,6 +95,6 @@ try {
   let interactionFailures = 0; const interactionAudit = createInteractionAudit("app04-react-demo", async () => { throw new Error(auditFailure); }, () => { interactionFailures++; }); interactionAudit.loginFailure("m4-audit-interaction"); await interactionAudit.drain(); if (interactionFailures !== 1) throw new Error("interaction audit callback did not execute");
   let oidcFailures = 0; const providerEvents = new EventEmitter(); const oidcAudit = registerOidcAudit(providerEvents as never, "app04-react-demo", async () => { throw new Error(auditFailure); }, () => { oidcFailures++; }); providerEvents.emit("grant.success", { oidc: { entities: { AccessToken: { accountId: account.id, scope: "openid" } }, params: { grant_type: "authorization_code" } } }); await oidcAudit.drain(); if (oidcFailures !== 1) throw new Error("OIDC audit callback did not execute");
   await context.drainAudit();
-  manifest = { password, wrongPassword, wrongMfa, pepper, providerFailure, genericError, auditFailure, passwordHash: stored.passwordHash, demoCode, browserCookie: wrongMfaFlow.jar.get("app04_mfa_browser") ?? "", authorizationCode: "success-flow-code", accessToken: "success-flow-access-token", refreshToken: "success-flow-refresh-token", refreshedToken: "rotated-refresh-token", wrongPasswordReached: "true", wrongMfaReached: "true", providerFailureReached: "true", genericErrorReached: "true", interactionAuditFailureReached: "true", oidcAuditFailureReached: "true" };
+  manifest = { password, wrongPassword, wrongMfa, pepper, providerFailure, genericError, auditFailure, passwordHash: stored.passwordHash, demoCode, browserCookie: wrongMfaFlow.jar.get("app04_mfa_browser") ?? "", authorizationCode, accessToken: tokens.access_token, refreshToken: tokens.refresh_token, refreshedToken: rotated.refresh_token, wrongPasswordReached: "true", wrongMfaReached: "true", providerFailureReached: "true", genericErrorReached: "true", interactionAuditFailureReached: "true", oidcAuditFailureReached: "true" };
 } finally { await context?.close(); }
 const fd = Number(process.env.M4_SECRET_CONTROL_FD ?? "3"); writeSync(fd, JSON.stringify(manifest), undefined, "utf8"); console.log("M4_SECRET_FLOW_COMPLETE");

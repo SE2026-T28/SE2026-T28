@@ -19,6 +19,7 @@ test("process stdout and stderr omit real authentication, MFA and Provider secre
   assert.equal(spawnError, undefined, `secret child spawn failed (${safe})`); assert.equal(result.code, 0, `secret child failed (${safe})`); assert.match(stdout, /M4_SECRET_FLOW_COMPLETE/);
   const manifest = JSON.parse(control) as Record<string, string>;
   for (const field of ["password", "wrongPassword", "wrongMfa", "passwordHash", "demoCode", "pepper", "browserCookie", "authorizationCode", "accessToken", "refreshToken", "refreshedToken", "providerFailure", "genericError", "auditFailure"]) assert.equal(typeof manifest[field], "string", `missing secret field ${field}`);
+  for (const field of ["authorizationCode", "accessToken", "refreshToken", "refreshedToken"]) assert.ok(manifest[field], `empty secret field ${field}`);
   for (const marker of ["wrongPasswordReached", "wrongMfaReached", "providerFailureReached", "genericErrorReached", "interactionAuditFailureReached", "oidcAuditFailureReached"]) assert.equal(manifest[marker], "true", `missing path marker ${marker}`);
   for (const [field, value] of Object.entries(manifest)) if (value) { assert.equal(stdout.includes(value), false, `secret leaked to stdout: ${field}`); assert.equal(stderr.includes(value), false, `secret leaked to stderr: ${field}`); }
 });
