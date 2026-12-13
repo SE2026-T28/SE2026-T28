@@ -32,7 +32,7 @@ Lệnh tái kiểm chứng chuẩn từ `identity-server/`: `npm run test:isolat
 
 ## Bằng chứng cần đính kèm khi chốt O6
 
-Ghi commit SHA, Node/PostgreSQL versions, lệnh, số PASS/FAIL/SKIP, `db:diff`, fixture residue, CI URL, và browser E2E nếu chạy. Secret, password, mã MFA, raw token/code/cookie không được đưa vào evidence. Bằng chứng test trên `main` xác nhận bản demo tích hợp; tiêu chí thành viên khác tự cài/chạy theo README vẫn cần người khác xác nhận trước khi đóng issue #35.
+Ghi commit SHA, Node/PostgreSQL versions, lệnh, số PASS/FAIL/SKIP, `db:diff`, fixture residue, CI URL, và browser E2E nếu chạy. Secret, password, mã MFA, raw token/code/cookie không được đưa vào evidence. Bằng chứng test trên `main` xác nhận bản demo tích hợp; Châu Anh đã xác nhận cài/chạy độc lập theo README trên Windows/native và đăng bằng chứng trong issue #35.
 
 ### Lần chạy local 02/12/2026 (giờ New York)
 
@@ -50,11 +50,17 @@ Review PR #27 phát hiện `mfa-service.test.ts` còn một ca dùng đồng h�
 - Commit merge PR #27: `680da7fe02823127c857f9758f2f267e4062cb0e`. CI push [run 48288800922](https://github.com/SE2026-T28/SE2026-T28/actions/runs/48288800922) SUCCESS 4/4 (`secrets`, `applications`, `frontend`, `backend`).
 - Node 24.22.0, Docker PostgreSQL 17.11 cô lập. Từ `identity-server/`, `M3_BROWSER_E2E=1 npm run test:isolated -- --driver=docker`: backend 246/246, DB safety 7/7, fixture song song 11/11 mỗi lượt, headers 2/2 PASS; `db:diff` `No difference detected`; users còn lại 0 và owned DB dừng. Chrome E2E PASS password → MFA → consent → callback → profile → revoke → RP logout; cùng Access Token trả 401 sau logout.
 - Từ `client-demo/`, `npm ci`, `npm test` 187/187 PASS, `npm run build` PASS, `npm audit --audit-level=high` báo 0 vulnerabilities. Không chạy browser khác Chrome, không kiểm chứng triển khai production.
-- Issue #35 còn chờ một thành viên khác cài và chạy theo README để xác nhận tính tái lập độc lập; các giới hạn production ở phần trên vẫn giữ nguyên.
+- Tại thời điểm 09/12, issue #35 còn chờ một thành viên khác cài và chạy theo README; Châu Anh đã cung cấp bằng chứng này ngày 10/12. Các giới hạn production ở phần trên vẫn giữ nguyên.
 
 ### Bổ sung kiểm chứng O6 ngày 10/12/2026 (giờ New York)
 
 - Trên nhánh PR #39, `npm run db:generate` với Node 24.22.0 và Prisma 7.10.1 phát hiện generated client đã commit không khớp `prisma/schema.prisma`: `internal/class.ts` còn thiếu hai model MFA `@@ignore` trong `inlineSchema`, cùng thay đổi định dạng do generator tạo. Đã sinh lại và đưa client vào cùng nhánh; `db:diff` của harness vẫn báo `No difference detected`. Generated code không được sửa tay.
 - Bổ sung ca RT expiry vào `test/m3-token-lifecycle.test.ts`: cấp RT thật, xác nhận đúng một row `RefreshToken`, đưa `expires_at` riêng row đó về quá khứ, `/token` trả `400 invalid_grant` và Provider không còn tìm thấy token. Ca này nằm trong test lifecycle có sẵn; test đó cũng khởi tạo Provider mới trên cùng PostgreSQL/cookie key, không yêu cầu nhập lại password, và refresh bằng RT cấp trước restart thành công.
 - Lệnh `npm run test:isolated -- --driver=docker` từ `identity-server/` trên Node 24.22.0, Docker PostgreSQL 17.11: DB safety 7/7, backend 246/246, fixture song song 11/11 mỗi lượt, headers 2/2 PASS; deploy migration hai lần, `db:diff` rỗng, users=0, owned DB đã dừng. Browser E2E **NOT RUN** trong lần này; kết quả Chrome trên `main` 09/12 ở phần trên vẫn là bằng chứng riêng của commit cũ.
-- Giới hạn: expiry được kích bằng thay đổi thời hạn của đúng một fixture trong database test, không phải chờ 3600 giây thực; restart là Provider instance mới trong cùng process, chưa phải phục hồi toàn máy. Kết quả CI và SHA cuối cùng cần ghi sau khi push; một thành viên khác vẫn phải tự chạy theo README trước khi đóng #35.
+- Giới hạn: expiry được kích bằng thay đổi thời hạn của đúng một fixture trong database test, không phải chờ 3600 giây thực; restart là Provider instance mới trong cùng process, chưa phải phục hồi toàn máy. CI trên SHA PR #39 đã PASS và Châu Anh đã tự chạy theo README; xem bằng chứng bên dưới.
+
+### Cài đặt độc lập và ngữ nghĩa logout (11/12/2026)
+
+- Châu Anh đã đăng bằng chứng cài/chạy độc lập tại issue #35 trên HEAD PR #39 `13076b163b7ae305af41a806caf10869c24d1db6`, trùng cây mã merge `cc61372690f5128c51c1185b2c168c4610e5599e`. Windows 11, Node 24.22.0, PostgreSQL 17.11 native, Chrome 158: generated diff rỗng; migration opt-in chạy; server và React chạy từ README; backend 246/246, frontend 187/187, Chrome E2E PASS, CI push [48566360911](https://github.com/SE2026-T28/SE2026-T28/actions/runs/48566360911) SUCCESS 4/4. Đây là evidence do thành viên khác cung cấp, không phải lần chạy của Quang; chỉ Chrome/native được xác nhận trên máy đó.
+- `oidc-provider@9.12.2` xử lý nút logout bằng POST cùng XSRF form: có `logout=yes` thì kết thúc phiên Provider; không có `logout` thì giữ phiên Provider, nhưng grant của client vẫn bị revoke. React đã thu hồi token và xóa phiên của chính ứng dụng trước khi mở form, nên cả hai lựa chọn đều để app ở trạng thái đăng xuất. F-04 T5 trong `m3-f04-late-refresh-logout.test.ts` giữ ràng buộc grant khi chọn “Stay”; Châu Anh có E2E-09 trong PR #41 cho khác biệt phiên Provider và React.
+- Trở lại URL `/interaction/:uid` đã hoàn tất có thể hiện trang lỗi thô; gửi lại form xác nhận logout cũ có thể báo `could not find logout details` vì state đã bị tiêu thụ. Theo evidence E2E-08 của PR #41, các trang cũ không hiện dữ liệu bảo vệ và không khôi phục token; lỗi xác nhận logout cũ chưa tái hiện được. Ghi nhận đây là vấn đề trải nghiệm cần bước tái hiện cụ thể, không phải bằng chứng phiên được phục hồi. Bản sửa câu chữ form Provider được chuẩn bị trên nhánh riêng để giảm hiểu nhầm “Stay signed in”, không thay chính sách token/logout.

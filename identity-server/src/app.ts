@@ -108,7 +108,15 @@ export function createApp(config: AppConfig, authenticateUser?: AuthenticateUser
     features: {
       devInteractions: { enabled: false },
       revocation: { enabled: true },
-      rpInitiatedLogout: { enabled: true },
+      rpInitiatedLogout: {
+        enabled: true,
+        logoutSource(ctx, form) {
+          // React has already cleared its own session before this Provider confirmation.
+          // Keep the library-generated form and its XSRF token unchanged.
+          ctx.type = "html";
+          ctx.body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Identity Server sign-out</title></head><body><main><h1>You are signed out of the app</h1><p>Do you also want to sign out of the Identity Server? Staying signed in here does not restore the app session. Your next app login may skip the password step.</p>${form}<button autofocus type="submit" form="op.logoutForm" value="yes" name="logout">Sign out of Identity Server</button><button type="submit" form="op.logoutForm">Stay signed in to Identity Server</button></main></body></html>`;
+        },
+      },
       resourceIndicators: {
         enabled: true,
         getResourceServerInfo(_ctx, resource, client) {

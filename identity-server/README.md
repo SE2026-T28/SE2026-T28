@@ -32,6 +32,8 @@ Nếu máy chưa có `nvm`, cài Node.js 24.22.0 bằng cách khác rồi kiểm
 
 `db:generate` chỉ tạo client, không kết nối database; nếu `git diff` báo thay đổi ở `src/generated/prisma`, kiểm tra phiên bản Prisma/Node và schema trước khi tiếp tục. Không tự đưa generated drift vào commit. `db:status`/`db:deploy` bị chặn nếu thiếu `APP04_ALLOW_DEV_MIGRATIONS=1`, URL không trỏ đến PostgreSQL local database `app04`, hoặc `NODE_ENV=production`. Đây là opt-in cho **development**, không phải lệnh deploy production. Trên PowerShell, đặt `$env:APP04_ALLOW_DEV_MIGRATIONS='1'` trước hai lệnh rồi `Remove-Item Env:APP04_ALLOW_DEV_MIGRATIONS` sau khi chạy. Harness `test:isolated` dùng database riêng `app04_test` với bằng chứng sở hữu và không cần opt-in này.
 
+Trên database mới, `db:status` có thể trả exit code 1 khi migration chưa được áp dụng; đây là trạng thái cần deploy, không phải lý do bỏ qua bước `db:deploy`. Sau `db:generate` trên Windows với `core.autocrlf=true`, dùng exit code của `git diff --exit-code -- src/generated/prisma` để kiểm drift nội dung; `git status` có thể chỉ báo khác ký tự xuống dòng.
+
 Nếu terminal đã mở từ trước khi cài `nvm` và vẫn hiện Node 12, chạy `source ~/.nvm/nvm.sh && nvm use` ngay trong terminal đó (ở thư mục repo hoặc `identity-server`), sau đó kiểm tra lại `node --version` và `which node`. Các lệnh build/start sẽ dừng sớm với thông báo rõ ràng nếu Node không đúng phiên bản.
 
 Mở terminal khác để kiểm tra Discovery:
@@ -64,6 +66,8 @@ Server dùng PostgreSQL adapter cho OIDC artifacts; payload được mã hóa AE
 ## Kiểm thử và chạy toàn hệ thống
 
 Không chạy `npm test` trực tiếp với database phát triển. Trong `identity-server/`, chạy `npm run test:isolated -- --driver=docker`: harness tự tạo PostgreSQL 17.11 riêng, kiểm định danh server, deploy migration, so schema, chạy backend/security tests và dọn fixture. Để chạy Chrome E2E, trước tiên chạy `npm ci && npm test && npm run build` trong `client-demo/`, rồi quay lại `identity-server/` chạy `M3_BROWSER_E2E=1 npm run test:isolated -- --driver=docker` (PowerShell: `$env:M3_BROWSER_E2E='1'; npm run test:isolated -- --driver=docker`). Browser script mặc định dùng `/usr/bin/google-chrome`; đặt `M3_CHROME_PATH` tới Chrome/Chromium executable khi đường dẫn khác (PowerShell: `$env:M3_CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'`). Cần Chrome/Chromium và các dependency browser có sẵn; kết quả browser không được suy ra từ unit tests. Xem [hướng dẫn M4](../docs/m4-oidc-quang.md) để ghi SHA và kết quả nghiệm thu.
+
+Trên Windows không có Docker, dùng `npm run test:isolated -- --driver=native` với PostgreSQL 17.11 trong `C:/Program Files/PostgreSQL/17/bin`, hoặc đặt `S3_POSTGRES_BIN` tới thư mục binary khác. Trước browser E2E, tắt `npm run dev` của `client-demo` đang chạy trên cổng 5173 để harness khởi động đúng Vite của nó; không tự dừng tiến trình của người khác.
 
 Nếu thiếu biến môi trường hoặc issuer/origin không khớp, server dừng với thông báo cấu hình. `.env.example` chỉ chứa giá trị local mẫu, không chứa secret.
 
