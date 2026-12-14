@@ -61,9 +61,22 @@ React client không có `client_secret`. Mỗi máy có thể sửa `.env` local
 
 ## Giới hạn vận hành
 
+Prisma runtime khởi tạo **mỗi connection** với session `TimeZone=UTC`, kể cả khi PostgreSQL server mặc định là `Asia/Bangkok`. Startup options do ứng dụng quản lý; `DATABASE_URL` có tham số `options` bị từ chối bằng lỗi cố định để tránh ghi đè cấu hình này. Không đặt `options` trong URL; các thiết lập kết nối/SSL khác được giữ nguyên. Không cần đổi timezone hệ thống, kiểu cột hoặc migration.
+
+Thay đổi session timezone không sửa epoch đã ghi trước đó. Dữ liệu tạo bằng Node Date dưới session non-UTC có thể khác dữ liệu từ SQL `CURRENT_TIMESTAMP`; **không UPDATE hàng loạt cộng/trừ 7 giờ**. Trước rollout trên DB đã có dữ liệu cần owner/DBA review nguồn ghi, timestamps, phiên đang hoạt động và backup; hotfix không backfill, reset MFA, xóa token/tombstone hoặc UPDATE audit. Demo đang chạy giữ nguyên cho tới khi có quyết định vận hành riêng.
+
 Server dùng PostgreSQL adapter cho OIDC artifacts; payload được mã hóa AES-256-GCM, các lookup ID/index được hash. Signing keys mặc định của `oidc-provider` vẫn chỉ dành cho phát triển; server từ chối `NODE_ENV=production` đến khi có quản lý khóa ký riêng. Giao diện đăng nhập thử nghiệm mặc định của Provider đã tắt. Row artifact hết hạn được dọn mỗi giờ khi server chạy. **Tombstone grant đã thu hồi chưa được tự động dọn:** mỗi grant chỉ tạo một row, nhưng số row tăng theo số grant bị thu hồi. Giữ lại để chặn request ghi token đến muộn; theo dõi `COUNT(*)` và `pg_total_relation_size('oidc_revoked_grants')` khi vận hành. Chỉ triển khai TTL cleanup sau khi nhóm chốt giới hạn thời gian xử lý request và chứng minh không còn khả năng ghi trễ; xóa thủ công khi chưa có bằng chứng này có thể làm sống lại grant.
 
 ## Kiểm thử và chạy toàn hệ thống
+
+Để kiểm chứng runtime UTC độc lập với server default, chạy nguyên harness trên hai **database test mới riêng** (không chạy trên database demo):
+
+```powershell
+npm.cmd run test:isolated -- --driver=native --timezone=UTC
+npm.cmd run test:isolated -- --driver=native --timezone=Asia/Bangkok
+```
+
+`--timezone` chỉ chấp nhận `UTC` hoặc `Asia/Bangkok`; cũng dùng được với `--driver=docker`. Harness xác nhận live server timezone và vẫn giữ toàn bộ ownership proof, migration, fixture, headers và cleanup gates. Prisma session phải UTC trong cả hai lượt. Browser E2E vẫn opt-in và cần cổng 5173 trống; không tự dừng demo hay tiến trình của người khác để chạy test.
 
 Không chạy `npm test` trực tiếp với database phát triển. Trong `identity-server/`, chạy `npm run test:isolated -- --driver=docker`: harness tự tạo PostgreSQL 17.11 riêng, kiểm định danh server, deploy migration, so schema, chạy backend/security tests và dọn fixture. Để chạy Chrome E2E, trước tiên chạy `npm ci && npm test && npm run build` trong `client-demo/`, rồi quay lại `identity-server/` chạy `M3_BROWSER_E2E=1 npm run test:isolated -- --driver=docker` (PowerShell: `$env:M3_BROWSER_E2E='1'; npm run test:isolated -- --driver=docker`). Browser script mặc định dùng `/usr/bin/google-chrome`; đặt `M3_CHROME_PATH` tới Chrome/Chromium executable khi đường dẫn khác (PowerShell: `$env:M3_CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'`). Cần Chrome/Chromium và các dependency browser có sẵn; kết quả browser không được suy ra từ unit tests. Xem [hướng dẫn M4](../docs/m4-oidc-quang.md) để ghi SHA và kết quả nghiệm thu.
 
