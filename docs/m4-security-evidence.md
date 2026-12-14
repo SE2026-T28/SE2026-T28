@@ -1,5 +1,7 @@
 # M4 Security Baseline Evidence — Stage 1
 
+> **Current candidate / hồ sơ hiện tại:** source kiểm thử `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85` (LOG-01 đã tích hợp; main `57c4da3`). Xem [nghiệm thu và quyết định còn chờ](m4-acceptance.md). Phần gốc bên dưới là **lịch sử** tại các SHA được ghi, không phải trạng thái hiện tại của PR/findings. Cột/section **Final candidate** bổ sung và supersede đánh giá hiện hành, không thay kết quả đã chạy. Chưa có phê duyệt nghiệm thu M4.
+
 Owner: Phương (mphuong1702), Issue #37. Date: 2026-12-10, Asia/Saigon. **Baseline evidence only; not final M4 acceptance.** [Threat model](threat-model.md) · [50-item checklist](security-checklist.md) · [46-group matrix](m4-security-test-matrix.md).
 
 The initial snapshot, E-B/E-C executions and pre-commit deliverable record below are historical stage 1 evidence at 680da7f. The separately identified E-FO follow-up was executed at f0a850f and uses committed generated output; results from the two executions are not interchangeable.
@@ -258,3 +260,111 @@ Stage 1 result: **recorded pre-restore regressions PASS with regenerated-client 
 4. Phương: review these four documents, map final owner evidence to exact assertions/SHA, retain gaps; obtain lead risk decisions and final baseline before M4 acceptance. Local Gitleaks NOT RUN must remain explicit unless a later scan executes.
 
 Historical pre-commit stage 1 deliverable record (unchanged): Final deliverable checks PASS: 20 threat rows, SC-01..SC-50 in six specified groups, 38 unchanged inherited rows plus M4-39..46, valid local links, no outside-scope tracked modifications, sanitized evidence, git diff --check and worktree/HEAD verification. Explicit no-index checks also cover the four new documents. Documents remain untracked for review; git diff --stat alone is empty because new files are not included. Including untracked files, the document delta is 4 files / 368 added lines / 0 deleted lines. No commit/push/merge/remote changes were made.
+
+## Final integrated candidate evidence (FINAL)
+
+Source SHA **`f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`**; branch feat/m4-security-acceptance. Main57c4da3 already merged; LOG-01 source commit be49688a936d35f97c393bc13c9237b14782ba0d cherry-picked as this SHA. The later acceptance-document commit changes documents only; it must retain the same identity-server/client-demo/workflow trees. These are new executions, not relabeled E-B/E-C/E-FO/E-RA. Final acceptance is **BLOCKED pending decisions/CI**, while the local deliverable is ready for team review.
+
+### Environment and execution
+
+Windows; Node24.22.0, npm11.19.1, PostgreSQL17.11 native, Prisma CLI/Client/adapter7.10.1, oidc-provider9.12.2, Chrome158.0.8127.108. Dynamic loopback test clusters verify control/live identity and capability before migrations. No shared/dev DB. Docker local and Gitleaks local **NOT RUN** (unavailable; no installation).
+
+| ID | Command / expected | Actual | Status |
+| --- | --- | --- | --- |
+| FINAL-F install | client-demo npm ci | exit0, locked install | PASS |
+| FINAL-F tests | npm test | 188/188,7 files,0 FAIL/0 SKIP | PASS |
+| FINAL-F compile | npm run typecheck; npm run build | both exit0; production build succeeds | PASS |
+| FINAL-B UTC | identity-server npm run test:isolated -- --driver=native --timezone=UTC | 266/266,0 FAIL/0 SKIP,exit0 | PASS |
+| FINAL-B Bangkok | same with --timezone=Asia/Bangkok | 266/266,0 FAIL/0 SKIP,exit0 | PASS |
+| FINAL-B LOG-01 | six lifecycle regressions included in each full suite | 6/6 each; fixed diagnostics, expected exit codes and close/drain/disconnect order | PASS |
+| FINAL-B safety | harness test:safety | 7/7 each | PASS |
+| FINAL-B schema | deploy twice; db:diff | 5 migrations each; second no pending; no difference | PASS |
+| FINAL-B fixtures | two concurrent registration/fixture suites | 14/14 x2 per timezone; no FAIL/SKIP | PASS |
+| FINAL-B headers | test:headers and real-server smoke | 2/2 + smoke each | PASS |
+| FINAL-C | M3_BROWSER_E2E=1; installed Chrome via M3_CHROME_PATH | real Provider/React/API/PostgreSQL scenario PASS twice | PASS |
+| FINAL-A | npm audit --audit-level=high in both applications | both0 vulnerabilities,exit0 | PASS |
+| FINAL-ENV | node tests/security/check-tracked-env.mjs | only permitted env examples tracked | PASS |
+| FINAL-S | bounded adapted harness, actual HTTP writer faults/RT expiry/process restart | 11/11 separate ad-hoc cases PASS | PASS |
+| FINAL-D | same managed instance, direct-AT healthy/failing writer | 2/2 separate cases PASS | PASS |
+| FINAL-CI | current local source/docs SHA | no push/run triggered | NOT RUN |
+| FINAL-SCAN | local Gitleaks executable | unavailable | NOT RUN |
+
+Backend npm ci was not rerun in this worktree because ignored node_modules contains the preserved demo database. Installed tree npm ls is valid, and package/lock inputs are identical to the fresh clean install in the LOG-01 worktree; that prior install is historical evidence, not a new command here. Frontend npm ci actually ran now. Source/dependency inputs were not changed to force tests green.
+
+### Browser scope
+
+Actual Chrome sequence: password → mock MFA → consent → verified callback → profile → real AT/RT refresh rotation → revoke/RP logout → exact old ATs401/RTs invalid_grant → reload/history/Back/Forward/burst no protected data → re-login/refresh-failure session clearing and both Provider logout choices. Stored-expiry marker triggers browser refresh, not a real300s wait. Provider consumed-interaction JSON-error pages can appear during history walk; no protected data restored, app usable. No cross-engine or exhaustive console/negative-browser claim.
+
+- utc: M3 browser E2E history: 24 stops (8 Provider, 16 React), bfcache restores of React pages: 13, visited: client/ provider/ provider/interaction/:uid provider/session/end
+- bangkok: M3 browser E2E history: 24 stops (8 Provider, 16 React), bfcache restores of React pages: 13, visited: client/ provider/ provider/interaction/:uid provider/session/end
+
+### LOG-01 and timestamp reconciliation
+
+LOG worktree RED: five actual leak assertions FAIL, healthy PASS; tests compiled before changing server and both test hashes stayed unchanged through GREEN. Candidate changes only four diagnostic arguments; original exit codes and cleanup retained. Six official regressions exercise real entrypoint with bounded subprocess/step manifest. IPC invokes installed signal handlers on Windows, not OS/service-manager delivery. Existing process test also exercises wrong password/MFA, Provider503/generic500 and sensitive-value exclusions. LOG-01 **RESOLVED on this candidate**, not on still-unmodified main. PR43 timestamp tests verify multiple pooled connections/reconnect and MFA expiry under both server timezones with Prisma UTC; old persisted timestamps are not backfilled or declared repaired.
+
+### Audit fail-open, expiry and restart evidence
+
+All successful audit fault cases require actual producer invocation, target writer interception, target-row absence, a fixed failure signal, successful or correct-denial HTTP behavior, no injected exception detail in HTTP body/header or Node streams/owned audit rows. Controls before/after require normal persistence. This is writer fault injection, not an actual PostgreSQL-wide outage; no durable queue/retry/exactly-once/crash-recovery claim.
+
+| Case | Status | Intercepted writes | Actual summary |
+| --- | --- | --- | --- |
+| CONTROL-BEFORE | PASS | 0 | HTTP business controls PASS |
+| AUTH-AUDIT-FAILOPEN | PASS | 1 | HTTP business controls PASS |
+| OIDC-AUDIT-FAILOPEN | PASS | 1 | HTTP business controls PASS |
+| AUDIT-FAILOPEN-login.failure | PASS | 1 | HTTP business controls PASS |
+| AUDIT-FAILOPEN-mfa.success | PASS | 1 | HTTP business controls PASS |
+| AUDIT-FAILOPEN-mfa.failure | PASS | 1 | HTTP business controls PASS |
+| AUDIT-FAILOPEN-token.revoked | PASS | 1 | HTTP business controls PASS |
+| AUDIT-FAILOPEN-logout.completed | PASS | 1 | HTTP business controls PASS |
+| CONTROL-AFTER | PASS | 0 | HTTP business controls PASS |
+| RT-EXPIRY-REDACTION | PASS | n/a | 400 |
+| PROCESS-RESTART | PASS | n/a | 200 |
+
+RT-EXPIRY-REDACTION: refresh positive control200, target exact one newly issued RT row, backdate in owned DB only, actual400 invalid_grant, all three token fields absent and Provider lookup undefined. Not a3600s wall-clock wait. PROCESS-RESTART: old process exits0, new PID/same DB/issuer/cookie+adapter keys; old AT200 with exact sub, prompt=none callback code/state, RT refresh200/rotation. HTTP cookie jar, not Chrome process restart; production signing-key continuity not certified. Normal startup/shutdown streams show no fixture-sensitive values.
+
+Seven event coverage: login.success/login.failure/mfa.success/mfa.failure/token.issued/token.revoked/logout.completed all normal producers persist in healthy controls; each has a real HTTP failing-writer case. token.revoked additionally covers direct-AT producer below. Existing unit/EventEmitter tests remain labeled unit evidence and do not substitute for these executions.
+
+### Direct AT controls and proposed contract wording
+
+Each control starts with a fresh user/Grant, successful refresh200, newly rotated live AT/RT sharing that Grant and profile200. No replay precedes revocation.
+
+| Writer | Status | Revoke | Exact AT after | Same Grant RT after | Write attempts | Row delta | Fresh profile/refresh |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| HEALTHY-WRITER | PASS | 200 | 401 | 400 invalid_grant | 1 | 1 | 200/200 |
+| FAILING-WRITER | PASS | 200 | 401 | 400 invalid_grant | 1 | 0 | 200/200 |
+
+Both repeat dead-AT revocation200 with no additional audit attempt/event; old Grant absent; reauthorization creates a distinct Grant; no injected detail in HTTP/streams/DB. Historical probe expectedRT200 FAIL remains unchanged; it was an unsupported expectation, not proof of fail-open failure. Current Storage contract: [line34](m3-token-logout-contract.md), [merged owner explanation](https://github.com/SE2026-T28/SE2026-T28/pull/27#issuecomment-7152322119), adapter fence/delete and pinned dependency support current behavior. app.ts:82-83 and m3-integration-quang.md:28-30 contain contradictory wording. **Quang confirmation pending**; no policy/contract edit performed. Proposed wording for review: “Revoking a live AT returns200 and invalidates same-grant token artifacts through the adapter fence, including RT/Grant; a new authorization creates a fresh Grant. Return false from Provider revokeGrantPolicy does not suppress adapter revokeByGrantId. Direct-AT audit is emitted only after confirmed HTTP200 for a live token; repeated/unknown token200 adds no event.”
+
+### Scoped error assertion inventory (S3-36)
+
+| Scope | Executed assertion / evidence |
+| --- | --- |
+| P1 OAuth | s3-protocol-security: missing/unissued/replayed/expired code and wrong redirect; oidc-flow: both PKCE negatives with same-code controls; exact OAuth errors/no token fields |
+| P2 API | protected-profile:401/403 and no reflection; actual injected model dependency error500 with fixed response and no bearer detail |
+| P3 recorder | audit.test: invalid input/controlled writer failure; audit-integration: stored row constraints; FINAL-S/D real producers/failed writes/fixed diagnostics/DB exclusion |
+| Interaction | secret-logging-child: wrong credentials/MFA, consumed handoff503 and generic500, fixed response/no fixture secret in streams |
+| Lifecycle extension | six LOG-01 cases; startup/shutdown/secondary cleanup/HTTP close/drain/healthy, bounded controls and fixed diagnostics |
+
+This supplies the named original P1/P2/P3 scopes and approved extensions; it is not an exhaustive proof about every hypothetical native/unhandled exception. Historical PARTIAL S3-36 is retained, current scoped PASS is justified by this inventory.
+
+### Generated Client, cleanup and reproducibility
+
+Full harness generated Prisma output before its regressions; normalized content including inline metadata is byte-equivalent under Git normalization to committed source at f5ca06d. Raw generated runtime hashes are retained locally; only line-ending/status artifacts restored after comparison. This differs from historical E-B semantic inlineSchema drift and does not rewrite DOC-01. Supplemental harness replaces generation with build and uses committed metadata; it preserves ownership/safety/migrations/schema/cleanup while selecting11 cases and adding2 direct controls, not a full-suite rerun. Ad-hoc scripts remain uncommitted verification artifacts.
+
+Every new owned run ends users0/auditRows0 for its exact IDs, sessions/capabilities invalidated and PostgreSQL stopped; manifests and postmaster.pid absent. Demo build/config/cluster preserved and restored, seven-table fingerprints unchanged across resume; endpoints200. No shared DB, role changes, data backfill or dependency/schema edits. Live demo retains its pre-test build; it is not silently upgraded to LOG-01.
+
+### CI, public evidence and history
+
+[Main CI49298191152](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49298191152) is SUCCESS for applications,secrets,frontend,backendUTC/backendBangkok on57c4da3. It does not certify f5ca06d or the later doc commit. PR40 remains Draft at remote9dd3b33; no remote mutation. Local tracked-env PASS is not Gitleaks. Final CI/security scan pending authorized push.
+
+All sanitized observations/commands/assertions/limits are included in these committed documents, so reviewers do not need private local paths to read the evidence after an authorized push. Raw private logs, DB files, manifests and credentials are not published. Local frozen-artifact digests bind supplementary records; no claim these private raw logs are already public.
+
+| Evidence | Local artifact basename | SHA256 |
+| --- | --- | --- |
+| FINAL-B/C UTC | utc.log | `cbb59779b547c792dbfe7a02d6f0d537805107c5388688bffeb82d683dc5b18b` |
+| FINAL-B/C Asia/Bangkok | bangkok.log | `25e2ddc95b7e1873b2367b79f50d5f63eb6a3bbad35664bf01e585fe69d4d41b` |
+| FINAL-F | frontend-test.log | `63c94c00b9c7e0157feefbb3c3aa26313b194a768d92b0c0cd51e60be6b6cad7` |
+| FINAL-S | supplement.json | `9fee208084d5f6a89a499f533e437138e7b9a056629d29c9abd5d1fa05bc53e6` |
+| FINAL-D | direct.json | `eff1431fee76906955be06f8e4ba05d792f63bef1ecfeddd49e2388a6cbf5bae` |
+
+Historical PR38/39 OPEN, F-01/F-02/F-03/F-04 states and old execution totals above are an archived record, superseded for current disposition by [acceptance registry](m4-acceptance.md#findings-and-risk-decisions). PR38 merged41cbb4a; PR39 mergedcc61372; PR43 merged57c4da3. E-FO/E-RA/history remain unchanged. RA-01 RESOLVED; RA-02 DEMO RISK ACCEPTED and M4-46 PARTIAL. **REFRESH-F02 stays OPEN**: passing schedules do not establish the historical failure root cause. No new risk acceptance, no Issue closure or final M4 sign-off.
