@@ -48,6 +48,11 @@ export function assertManagedDatabase(env = process.env) {
   const check = spawnSync(process.execPath, [join(projectRoot, 'scripts/verify-test-database.mjs')], {
     cwd: projectRoot, env, encoding: 'utf8', timeout: 10000,
   });
-  if (check.status !== 0) throw new Error('S3 database safety: managed instance identity verification failed');
+  if (check.error?.code === 'ETIMEDOUT' || check.signal) throw new Error('S3 database safety: identity verification failed: verifier_spawn_timeout');
+  if (check.error) throw new Error('S3 database safety: identity verification failed: verifier_spawn_error');
+  if (check.status !== 0) {
+    const code = `${check.stderr ?? ''}`.match(/S3 database safety: (verifier_[a-z_]+)/)?.[1] ?? 'verifier_error';
+    throw new Error(`S3 database safety: identity verification failed: ${code}`);
+  }
   return readManagedSession(env).url;
 }
