@@ -186,6 +186,16 @@ test("wrong-code limit survives a new interaction and blocks challenge creation"
     code: "000000",
   });
   assert.deepEqual(fifthFailure, { ok: false, reason: "locked" });
+  const correctAfterLock = await service.verifyPendingChallenge({
+    interactionUid: "mfa-attempt-window-b-0001",
+    browserBinding: "browser-mfa-attempt-window-b-0001",
+    code: "654321",
+  });
+  assert.deepEqual(correctAfterLock, { ok: false, reason: "locked" });
+  const locked = await getPrisma().$queryRaw<Array<{ status: string }>>`
+    SELECT "status" FROM "mfa_challenges" WHERE "id" = ${second.challenge.id}::uuid
+  `;
+  assert.equal(locked[0]!.status, "LOCKED");
   await assert.rejects(
     () => service.createChallenge(challengeInput(userId, "mfa-attempt-window-c-0001")),
     MfaRateLimitedError,
@@ -334,10 +344,15 @@ test("expired challenge is persisted as EXPIRED and cannot verify", async () => 
   // in the future and could expire another test file's live challenge.
   const expiredAt = new Date(Date.now() - 1_000);
   const createdAt = new Date(expiredAt.getTime() - MFA_CHALLENGE_TTL_MS);
+
   const updated = await getPrisma().$executeRaw`
-    UPDATE "mfa_challenges" SET "created_at" = ${createdAt}, "expires_at" = ${expiredAt}
-    WHERE "id" = ${created.challenge.id}::uuid AND "status" = 'PENDING'
+    UPDATE "mfa_challenges"
+    SET "created_at" = ${createdAt},
+        "expires_at" = ${expiredAt}
+    WHERE "id" = ${created.challenge.id}::uuid
+      AND "status" = 'PENDING'
   `;
+
   assert.equal(updated, 1);
 
   const result = await service.verifyPendingChallenge({
@@ -351,6 +366,10 @@ test("expired challenge is persisted as EXPIRED and cannot verify", async () => 
     SELECT "status" FROM "mfa_challenges" WHERE "id" = ${created.challenge.id}::uuid
   `;
   assert.equal(stored[0]!.status, "EXPIRED");
+  const intended = await getPrisma().$queryRaw<Array<{ status: string }>>`
+    SELECT "status" FROM "mfa_challenges" WHERE "id" = ${created.challenge.id}::uuid
+  `;
+  assert.equal(intended[0]!.status, "EXPIRED");
 });
 
 test("cleanup expires pending rows and the safe MFA page never exposes hashes", async () => {

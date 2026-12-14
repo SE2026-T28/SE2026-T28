@@ -452,6 +452,25 @@ async function clearAndVerify(um: UserManager, storage: Storage): Promise<boolea
   }
 }
 
+// RFC 7009 section 2.2: HTTP 200 means the token is revoked (or was already invalid); the body and its
+// Content-Type carry nothing. oidc-client-ts 3.5.0 revokeTokens() rejects every non-JSON Content-Type,
+// and oidc-provider 9.12.2 answers 200 with an empty text/plain body, so it reported every successful
+// revocation as failed (found by the Chrome E2E). Only a non-2xx status or a network error is a failure.
+async function revokeAtProvider(
+  um: UserManager,
+  token: string,
+  hint: "refresh_token" | "access_token",
+): Promise<void> {
+  const endpoint = await um.metadataService.getRevocationEndpoint(false);
+  if (!endpoint) throw new Error("no revocation endpoint");
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token, token_type_hint: hint, client_id: um.settings.client_id }),
+  });
+  if (!response.ok) throw new Error("revocation failed");
+}
+
 // Order matters: (1) revoke at the Provider, (2) capture id_token + wipe client state (verified),
 // (3) end the Provider session. RP logout alone never revokes tokens. Never throws and never
 // reports success unless the local session was verified gone: otherwise "clear_failed".
@@ -488,8 +507,8 @@ export async function logout(
     let revoked = true;
     try {
       // revoking the refresh token also revokes its grant and the Access Tokens issued from it
-      if (user?.refresh_token) await um.revokeTokens(["refresh_token"]);
-      else if (user?.access_token) await um.revokeTokens(["access_token"]);
+      if (user?.refresh_token) await revokeAtProvider(um, user.refresh_token, "refresh_token");
+      else if (user?.access_token) await revokeAtProvider(um, user.access_token, "access_token");
     } catch {
       revoked = false; // still log out; warn after the redirect returns
     }
