@@ -16,7 +16,21 @@ export function getPrisma(): PrismaClient {
     throw new Error("DATABASE_URL is required for the Registration API");
   }
 
-  const adapter = new PrismaPg({ connectionString });
+  let url: URL;
+  try {
+    url = new URL(connectionString);
+    if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error();
+  } catch {
+    throw new Error("Database connection configuration is invalid");
+  }
+  // pg parses URI options after the config object, so they could override UTC.
+  // Refuse that ambiguous configuration without exposing the connection string.
+  if ([...url.searchParams.keys()].some(key => key.toLowerCase() === "options")) {
+    throw new Error("Database startup options are managed by the application");
+  }
+  // Startup options apply before the first query on every new pooled connection,
+  // including transactions/reconnects, and override the PGOPTIONS environment.
+  const adapter = new PrismaPg({ connectionString, options: "-c timezone=UTC" });
   prismaClient = new PrismaClient({ adapter });
   return prismaClient;
 }
