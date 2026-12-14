@@ -320,12 +320,20 @@ test("M4 expired MFA challenge cannot finish Provider interaction", async () => 
     const code = mfaHtml.match(/MOCK — LOCAL\/TEST ONLY:<\/strong> <code>(\d{6})<\/code>/)?.[1];
     assert.ok(mfaCsrf && code);
     const interactionUid = loginPath.split("/")[2]!;
-    await getPrisma().$executeRaw`
+    const expiredRows = await getPrisma().$executeRaw`
       UPDATE "mfa_challenges"
       SET "created_at" = CURRENT_TIMESTAMP - INTERVAL '2 seconds',
           "expires_at" = CURRENT_TIMESTAMP - INTERVAL '1 second'
       WHERE "interaction_uid" = ${interactionUid} AND "user_id" = ${user.user.id}::uuid
     `;
+    assert.equal(expiredRows, 1, "Expiry setup must update exactly the owned challenge");
+    const [expiry] = await getPrisma().$queryRaw<Array<{ expires_at: Date; expired: boolean; epoch_ms: number }>>`
+      SELECT expires_at, expires_at < CURRENT_TIMESTAMP AS expired,
+        (extract(epoch FROM expires_at) * 1000)::double precision AS epoch_ms
+      FROM mfa_challenges WHERE interaction_uid = ${interactionUid} AND user_id = ${user.user.id}::uuid`;
+    assert.equal(expiry.expired, true);
+    assert.ok(Math.abs(expiry.expires_at.getTime() - expiry.epoch_ms) < 1, "Expiry must preserve the SQL instant");
+    assert.ok(expiry.expires_at.getTime() < Date.now());
     const provider = context.getProvider();
     let providerCalls = 0;
     const originalFinish = provider.interactionFinished;

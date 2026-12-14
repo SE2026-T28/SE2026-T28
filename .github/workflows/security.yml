@@ -32,6 +32,10 @@ jobs:
     needs: applications
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        timezone: [UTC, Asia/Bangkok]
     defaults:
       run:
         working-directory: identity-server
@@ -44,7 +48,7 @@ jobs:
           cache-dependency-path: identity-server/package-lock.json
       - run: npm ci
       - name: Owned PostgreSQL, identity verification, migration and all backend tests
-        run: npm run test:isolated -- --driver=docker
+        run: npm run test:isolated -- --driver=docker --timezone=${{ matrix.timezone }}
       - run: npm audit --audit-level=high
   frontend:
     needs: applications

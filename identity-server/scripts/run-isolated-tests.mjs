@@ -9,9 +9,16 @@ import { ownedDocker, cleanupSteps } from './harness-cleanup.mjs';
 import { assertManagedDatabase, digest, lockedConfig, lockedSchema, projectRoot, runtimeRoot } from './test-database.mjs';
 
 const requested = process.argv.slice(2);
-const driver = requested[0]?.replace('--driver=', '') ?? (process.platform === 'win32' ? 'native' : 'docker');
-if (requested.length > 1 || (requested.length && requested[0] !== `--driver=${driver}`) || !['native', 'docker'].includes(driver)) {
-  throw new Error('Use test:isolated with only --driver=native or --driver=docker');
+const argumentsByName = new Map();
+for (const argument of requested) {
+  const match = /^--(driver|timezone)=(native|docker|UTC|Asia\/Bangkok)$/.exec(argument);
+  if (!match || argumentsByName.has(match[1])) throw new Error('Invalid or duplicate isolated-test argument');
+  argumentsByName.set(match[1], match[2]);
+}
+const driver = argumentsByName.get('driver') ?? (process.platform === 'win32' ? 'native' : 'docker');
+const timezone = argumentsByName.get('timezone');
+if (!['native', 'docker'].includes(driver) || (timezone !== undefined && !['UTC', 'Asia/Bangkok'].includes(timezone))) {
+  throw new Error('Use --driver=native|docker and optional --timezone=UTC|Asia/Bangkok');
 }
 mkdirSync(runtimeRoot, { recursive: true });
 const runDir = mkdtempSync(join(runtimeRoot, 'run-'));
@@ -59,14 +66,15 @@ try {
     command(tool('initdb'), ['-D', data, '-U', 's3review', '-A', 'scram-sha-256', '--pwfile', passwordFile, '--encoding=UTF8', '--locale=C']);
     unlinkSync(passwordFile);
     identifier = command(tool('pg_controldata'), ['-D', data]).match(/Database system identifier:\s+(\d+)/)?.[1];
-    command(tool('pg_ctl'), ['-D', data, '-l', join(runDir, 'postgres.log'), '-o', `-h 127.0.0.1 -p ${port} -c log_min_error_statement=panic`, '-w', 'start']);
+    command(tool('pg_ctl'), ['-D', data, '-l', join(runDir, 'postgres.log'), '-o', `-h 127.0.0.1 -p ${port} -c log_min_error_statement=panic${timezone ? ` -c timezone=${timezone}` : ''}`, '-w', 'start']);
     nativeStarted = true;
     expectedDirectory = data;
     pid = Number(readFileSync(join(data, 'postmaster.pid'), 'utf8').split('\n')[0]);
   } else {
     const info = docker.start([
       '--publish', '127.0.0.1::5432', '--env', 'POSTGRES_USER=s3review', '--env', `POSTGRES_PASSWORD=${password}`,
-      '--env', 'POSTGRES_DB=app04_test', '--env', 'PGDATA=/var/lib/postgresql/data/pgdata', 'postgres:17.11']);
+      '--env', 'POSTGRES_DB=app04_test', '--env', 'PGDATA=/var/lib/postgresql/data/pgdata', 'postgres:17.11',
+      ...(timezone ? ['postgres', '-c', `timezone=${timezone}`] : [])]);
     container = info.Id;
     port = Number(info.NetworkSettings.Ports['5432/tcp'][0].HostPort);
     expectedDirectory = '/var/lib/postgresql/data/pgdata';
@@ -83,8 +91,11 @@ try {
   if (!client) throw new Error('Owned PostgreSQL did not become ready');
   if (driver === 'docker') identifier = command('docker', ['exec', container, 'pg_controldata', expectedDirectory]).match(/Database system identifier:\s+(\d+)/)?.[1];
   const { rows: [actual] } = await client.query(`SELECT system_identifier::text AS id,
-    current_setting('data_directory') AS directory, pg_postmaster_start_time()::text AS started FROM pg_control_system()`);
+    current_setting('data_directory') AS directory, pg_postmaster_start_time()::text AS started,
+    current_setting('TimeZone') AS timezone FROM pg_control_system()`);
   if (!identifier || actual.id !== identifier || actual.directory.replaceAll('\\', '/') !== expectedDirectory.replaceAll('\\', '/')) throw new Error('Owned server identity mismatch');
+  if (timezone && actual.timezone !== timezone) throw new Error('Owned server timezone mismatch');
+  console.log(`S3 owned server TimeZone=${actual.timezone}; Prisma sessions must independently use UTC.`);
   if (driver === 'native') await client.query('CREATE DATABASE app04_test');
   await client.end(); client = undefined;
   const url = base + 'app04_test?schema=public';
