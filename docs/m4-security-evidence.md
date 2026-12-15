@@ -1,6 +1,8 @@
 # M4 Security Baseline Evidence — Stage 1
 
-> **E-GL approved follow-up — 2026-12-15:** [approved exception and verification](m4-security-evidence.md#e-gl-approved). Exactly one historical public-SHA fingerprint is approved and applied. Local v8.30.1 full-ref history/source scans PASS; independent synthetic controls remain detected. New revision CI is NOT RUN. Earlier FAIL/PASS/NOT RUN statements below retain their named historical snapshot. Current matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**. REFRESH-F02 remains OPEN; no final M4 or README-replay acceptance.
+> **REFRESH-F02 test-assumption correction — 2026-12-15:** [scope and local verification](m4-security-evidence.md#e-f02-testfix). Fresh-snapshot and consumed-replay cases are separated under the existing contract; REFRESH-F02 remains **OPEN** for Quang/lead confirmation and the untraced historical failure. Baseline7a3b5ff [CI49555372644](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49555372644) is **SUCCESS5/5**, backend268/268 per timezone; that is historical CI, not CI of this local test revision. New revision CI **NOT RUN**; no new residual-risk acceptance or M4/README sign-off.
+
+> **Historical E-GL approved follow-up — 2026-12-15:** [approved exception and verification](m4-security-evidence.md#e-gl-approved). Exactly one historical public-SHA fingerprint is approved and applied. Local v8.30.1 full-ref history/source scans PASS; independent synthetic controls remain detected. New revision CI is NOT RUN. Earlier FAIL/PASS/NOT RUN statements below retain their named historical snapshot. Current matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**. REFRESH-F02 remains OPEN; no final M4 or README-replay acceptance.
 
 > **Review synchronization — 2026-12-15:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. Historical preparation record (2026-12-15, correction c7a4ecf): the comment/docs correction was local and had no CI run at that time. This is not a live publication or CI-status statement; every subsequent run must be attributed to its own SHA.
 
@@ -505,3 +507,37 @@ The two control failures are expected evidence of detection sensitivity, not une
 Commands use the official binary, `--redact=100 --report-format=json --report-path <outside-repository> --no-banner`, `git <source> --log-opts="--all"` and `dir <source>`. Scan from outside the source directory verifies the official source-root ignore discovery. No baseline-path, enable-rule filter, reduced commit range or path exclusion is used for acceptance. Supplemental baseline/range diagnostics in E-GL remain diagnostics only. Scanner reports, synthetic-control metadata, full diff and row audit are exported outside the repository in the approved-follow-up artifact directory.
 
 Current matrix41PASS/5PARTIAL and checklist44PASS/6PARTIAL: only M4-43/SC-44 return from intermediate FAIL to PASS for verified local scanning under the approved exact exception. All46/50 rows are recounted; no other status/requirement is changed. TM-18 remains PARTIAL; new revision CI and acceptance gate remain PARTIAL/NOT RUN until authorized publication and successful SHA-specific CI. REFRESH-F02 stays OPEN, independent README replay remains unconfirmed and all existing residual-risk decisions remain unchanged. **READY FOR PUSH** is a local handover recommendation, not permission to push, merge, close Issues or declare final M4 acceptance.
+
+### E-F02-testfix
+
+Follow-up date:2026-12-15; execution baseline `7a3b5ff390e7b3a2a7f7e25d035b295fc475d8ca` plus the local test/helper changes packaged by the handover commit. Windows, Node24.22.0/npm11.19.1, PostgreSQL17.11 native, Provider9.12.2, Prisma/adapter7.10.1. No production/configuration/adapter/token-policy change.
+
+#### Before and after, without reducing security assertions
+
+The original lifecycle test used Promise.all and then unconditionally required the winner's successor to refresh200. The earlier investigation proved that simultaneous HTTP dispatch does not guarantee two unconsumed snapshots: an admissible late consumed snapshot invokes the existing replay policy and invalidates the chain. The old historical400 failure remains unchanged; its exact internal ordering is still unconfirmed.
+
+Both existing fresh-race tests now use test-only `raceRefreshSnapshots` in `test/refresh-test-helpers.ts`: two actual original finds must return unconsumed snapshots before either can reach consume. The helper asserts exactly two arrivals, uses bounded gates, waits for both HTTP attempts and restores original find in finally. It does not fake responses, reset tokens, bypass validation, accept arbitrary200/400 or retry. Original pair200/400, invalid_grant loser, winner continuation200, rotation, sequential replay chain invalidation, API and logout assertions remain.
+
+The real HTTP fixture is shared by the controlled test and a new separate consumed-replay regression. The latter begins with live RT/Grant and a profile200 positive control. Both requests must enter before first lookup finishes; request2 performs its original find only after the actual winner200 response and must observe consumed=true. The case requires exact pair200/400, invalid_grant/no AT-RT-IDToken fields/no tested-token reflection, a committed revocation tombstone, zero Grant/associated artifacts, dead successor, continuation400 and protected API401. Snapshot expectations are explicit false,false versus false,true; there is no status-only fallback.
+
+AST audit: all77 legacy lifecycle assertions retained verbatim. The previous controlled test had23 assertions:21 are retained/moved verbatim into caller/shared fixture/helper; the found-value guard and consumed=false guard have equivalent conditions and safe updated messages in the shared helper. Old setup/barrier checks are moved, not deleted. The original two test names remain; one deterministic regression is added. The207-line diagnostic draft and stale generated JS were archived outside the repository; its investigation-only12 natural repetitions and adapter-prototype tracing are not promoted as new acceptance requirements. No committed baseline regression is removed.
+
+#### Actual verification
+
+| Check | Result / scope |
+| --- | --- |
+| Build/typecheck | PASS, including shared helper and three lifecycle tests |
+| Targeted owned PostgreSQL run | 3/3 PASS, 0FAIL/SKIP; fresh winner200 and consumed-replay marker actually executed |
+| Full backend UTC, final artifact inventory | 269/269 PASS, 0FAIL/SKIP |
+| Full backend Asia/Bangkok | 269/269 PASS, 0FAIL/SKIP |
+| Each full harness | Safety7/7, migrations deployed twice/schema diff empty, parallel fixtures14/14x2, headers2/2 and smoke PASS, users0, session revoked/owned PostgreSQL stopped |
+| Scanner policy | Unchanged one-fingerprint .gitleaksignore; Gitleaks8.30.1 --all history and full clean-source scans PASS locally; new revision CI NOT RUN |
+| Scope/whitespace/links | Only tests/helper and five M4 documents; no production/schema/migration/dependency/workflow changes; checks PASS |
+
+The full suite increases268 to269 only by adding the consumed-replay test. The first UTC attempt is separately preserved as an artifact failure: the runner had enumerated stale compiled investigation JS when it was removed, causing Cannot find module. That run FAILed and cleaned its owned instance; it is not counted as final regression PASS. The stale output was removed before the final UTC/Asia-Bangkok runs; no security assertion or implementation was changed in response.
+
+Commands: `npm.cmd --prefix identity-server run build`; from identity-server `npm.cmd run test:isolated -- --driver=native --timezone=UTC`, then `npm.cmd run test:isolated -- --driver=native --timezone=Asia/Bangkok`. Targeted runner is the external E-SL ownership-preserving harness selecting `node --test dist/test/m3-token-lifecycle.test.js`, with unchanged safety/migration/schema/parallel/header/cleanup stages. No shared/demo database or demo service is used/stopped. Generated Client normalized metadata matches committed content during testing; only generation line endings restored afterwards.
+
+Historical [CI49555372644](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49555372644) at7a3b5ff is verified **SUCCESS5/5**, including history/source secret scans and both Docker backends268/268; this is baseline evidence, not CI for the new269-test local revision. Earlier CI49546245558 FAILURE and E-GL exception approval/history are retained. Frontend/browser are not rerun in this test-only correction.
+
+Proposed finding status for Quang/lead: **OPEN — test assumption corrected; exact historical failure cause remains unconfirmed**. The corrected contract precondition and additional replay regression do not retrospectively supply the old missing trace. Do not mark REFRESH-F02 RESOLVED, accept new residual risks or declare M4/README replay complete. Matrix41PASS/5PARTIAL, checklist44PASS/6PARTIAL and TM-10/SC-14/S3-22 PARTIAL remain unchanged. After owner review and authorized publication, new SHA-specific CI and finding disposition are separate decisions.

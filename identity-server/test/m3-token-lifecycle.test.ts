@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { createIntegrationTestContext } from "./helpers.js";
 import { authenticateUser } from "../src/users/authentication.js";
 import { getPrisma } from "../src/db/prisma.js";
+import { createRefreshFlow, raceRefreshSnapshots, assertInvalidGrantWithoutTokens } from "./refresh-test-helpers.js";
 
 test("M3: API resource, rotated refresh, revocation and RP logout", async () => {
   const context = await createIntegrationTestContext(authenticateUser);
@@ -211,7 +212,7 @@ test("M3: API resource, rotated refresh, revocation and RP logout", async () => 
     assert.equal(replayKilledSuccessor.status, 400);
     assert.equal((await replayKilledSuccessor.json() as { error: string }).error, "invalid_grant");
     const raceGrant = await issueTokens("m3-race-state");
-    const raced = await Promise.all([refresh(raceGrant.refresh_token), refresh(raceGrant.refresh_token)]);
+    const { responses: raced } = await raceRefreshSnapshots(context.getProvider().RefreshToken, raceGrant.refresh_token, refresh, "two-fresh");
     assert.deepEqual(raced.map(result => result.status).sort(), [200, 400]);
     const loser = raced.find(result => result.status === 400)!;
     assert.equal((await loser.json() as { error: string }).error, "invalid_grant");
@@ -254,97 +255,45 @@ test("M3: API resource, rotated refresh, revocation and RP logout", async () => 
   } finally { await context.close(); }
 });
 
-test("controlled refresh atomic claim keeps the winner usable; sequential replay still revokes", { timeout: 20000 }, async () => {
-  const context = await createIntegrationTestContext(authenticateUser);
+test("concurrent HTTP refresh that reads a consumed snapshot revokes the winner chain", { timeout: 20000 }, async t => {
+  const { context, initial, refresh, profile, user } = await createRefreshFlow();
   try {
-    const issuer = context.baseUrl;
-    const resource = `${issuer}/api`;
-    const email = context.fixtures.email();
-    const password = randomBytes(24).toString("hex");
-    const registered = await context.fixtures.track(() => fetch(`${issuer}/api/users/register`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }),
-    }));
-    assert.equal(registered.status, 201);
-    const { user } = await registered.json() as { user: { id: string } };
-    const jar = new Map<string, string>();
-    const request = async (url: URL, init: RequestInit = {}) => {
-      const headers = new Headers(init.headers);
-      headers.set("cookie", [...jar].map(([key, value]) => `${key}=${value}`).join("; "));
-      headers.set("connection", "close");
-      const response = await fetch(url, { ...init, headers, redirect: "manual" });
-      for (const header of response.headers.getSetCookie()) {
-        const pair = header.split(";")[0]!;
-        const index = pair.indexOf("=");
-        jar.set(pair.slice(0, index), pair.slice(index + 1));
-      }
-      return response;
-    };
-    const verifier = randomBytes(32).toString("base64url");
-    const authorization = new URL(`${issuer}/auth`);
-    for (const [key, value] of Object.entries({
-      client_id: "app04-react-demo", response_type: "code", redirect_uri: "http://localhost:5173/callback",
-      scope: "openid email api:read offline_access", resource, prompt: "consent",
-      state: randomBytes(16).toString("hex"), nonce: randomBytes(16).toString("hex"),
-      code_challenge_method: "S256", code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-    })) authorization.searchParams.set(key, value);
-    let response = await request(authorization);
-    let callback: URL | undefined;
-    for (let step = 0; step < 12; step++) {
-      assert.equal(response.status, 303);
-      const next = new URL(response.headers.get("location")!, issuer);
-      if (next.origin !== issuer) { callback = next; break; }
-      if (next.pathname.startsWith("/interaction/")) {
-        const html = await (await request(next)).text();
-        const csrf = html.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
-        assert.ok(csrf);
-        const login = html.includes('name="password"');
-        response = await request(new URL(`${next.pathname}/${login ? "login" : "consent"}`, issuer), {
-          method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams(login ? { email, password, csrf } : { allow: "yes", csrf }),
-        });
-      } else response = await request(next);
-    }
-    assert.ok(callback && callback.origin === "http://localhost:5173" && callback.pathname === "/callback");
-    assert.ok(callback.searchParams.get("state") === authorization.searchParams.get("state"), "Callback state must match");
-    const code = callback.searchParams.get("code");
-    assert.ok(code);
-    const token = (fields: Record<string, string>) => fetch(`${issuer}/token`, {
-      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", connection: "close" },
-      body: new URLSearchParams(fields),
-    });
-    const issued = await token({ grant_type: "authorization_code", client_id: "app04-react-demo", code,
-      redirect_uri: "http://localhost:5173/callback", code_verifier: verifier, resource });
-    assert.equal(issued.status, 200);
-    type Tokens = { access_token: string; refresh_token: string };
-    const initial = await issued.json() as Tokens;
-    assert.ok(initial.refresh_token && initial.access_token);
-    const refresh = (value: string) => token({ grant_type: "refresh_token", client_id: "app04-react-demo", refresh_token: value, resource });
     const model = context.getProvider().RefreshToken;
-    const originalFind = model.find;
-    let arrivals = 0;
-    let release!: () => void;
-    const gate = new Promise<void>(resolve => { release = resolve; });
-    // Test-only precondition: both requests have read the same unconsumed RT before either may consume.
-    model.find = async function<T>(this: new (...args: any[]) => T, jti: string, options?: { ignoreExpiration?: boolean }) {
-      const found = await originalFind.call(this, jti, options) as T | undefined;
-      if (jti === initial.refresh_token) {
-        assert.ok(found, "Controlled request must find the issued RT");
-        assert.equal(Boolean(Reflect.get(Object(found), "consumed")), false, "Both snapshots must be unconsumed");
-        arrivals++;
-        if (arrivals === 2) release();
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        try {
-          await Promise.race([gate, new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error("Controlled refresh barrier timed out")), 5000);
-          })]);
-        } finally { clearTimeout(timer); }
-      }
-      return found;
-    };
-    let raced: Response[];
-    try { raced = await Promise.all([refresh(initial.refresh_token), refresh(initial.refresh_token)]); }
-    finally { release(); model.find = originalFind; }
-    assert.equal(arrivals, 2, "The barrier must actually observe both requests");
+    const live = await model.find(initial.refresh_token);
+    assert.ok(live && !live.isExpired, "Replay regression must begin with a live RT");
+    const grantId = Reflect.get(live, "grantId") as string;
+    assert.ok(typeof grantId === "string", "Issued RT must have a real Grant");
+    assert.ok(await context.getProvider().Grant.find(grantId), "Grant must be live before the race");
+    const allowed = await profile(initial.access_token);
+    assert.equal(allowed.status, 200);
+    assert.deepEqual(await allowed.json(), { sub: user.id });
+
+    const { responses, snapshots } = await raceRefreshSnapshots(model, initial.refresh_token, refresh, "consumed-replay");
+    assert.deepEqual(responses.map(response => response.status).sort(), [200, 400]);
+    assert.deepEqual(snapshots, [false, true]);
+    const winner = await responses.find(response => response.status === 200)!.json() as { access_token: string; refresh_token: string };
+    assert.ok(typeof winner.refresh_token === "string" && winner.refresh_token.length > 0 && winner.refresh_token !== initial.refresh_token, "Winner must rotate RT before replay");
+    assert.ok(typeof winner.access_token === "string" && winner.access_token.length > 0, "Winner must issue AT");
+    const sensitiveValues = [initial.access_token, initial.refresh_token, winner.access_token, winner.refresh_token];
+    await assertInvalidGrantWithoutTokens(responses.find(response => response.status === 400)!, sensitiveValues);
+
+    const grantKey = createHash("sha256").update(grantId).digest("hex");
+    assert.ok(await getPrisma().oidcRevokedGrant.findUnique({ where: { id: grantKey } }), "Replay must commit a revocation fence");
+    assert.equal(await getPrisma().oidcArtifact.count({ where: { model: "Grant", id: grantKey } }), 0);
+    assert.equal(await getPrisma().oidcArtifact.count({ where: { grantId: grantKey } }), 0);
+    assert.equal(Boolean(await model.find(winner.refresh_token)), false, "Winner RT must be dead after replay");
+    await assertInvalidGrantWithoutTokens(await refresh(winner.refresh_token), sensitiveValues);
+    assert.equal((await profile(winner.access_token)).status, 401);
+    await context.drainAudit();
+    t.diagnostic("F02_REPLAY snapshots=fresh,consumed pair=200,400 continuation=400 profile=401 fence=true grantArtifacts=0");
+  } finally { await context.close(); }
+});
+
+test("controlled refresh atomic claim keeps the winner usable; sequential replay still revokes", { timeout: 20000 }, async () => {
+  const { context, initial, refresh, profile, user } = await createRefreshFlow();
+  try {
+    const { responses: raced } = await raceRefreshSnapshots(context.getProvider().RefreshToken, initial.refresh_token, refresh, "two-fresh");
+    type Tokens = { access_token: string; refresh_token: string };
     assert.deepEqual(raced.map(row => row.status).sort(), [200, 400]);
     const loser = raced.find(row => row.status === 400)!;
     assert.equal((await loser.json() as { error: string }).error, "invalid_grant");
@@ -354,7 +303,6 @@ test("controlled refresh atomic claim keeps the winner usable; sequential replay
     assert.equal(continued.status, 200, "Atomic-claim loser must not revoke the winner");
     const successor = await continued.json() as Tokens;
     assert.ok(successor.refresh_token && successor.refresh_token !== winner.refresh_token, "Next refresh must also rotate RT");
-    const profile = (accessToken: string) => fetch(`${resource}/protected/profile`, { headers: { authorization: `Bearer ${accessToken}` } });
     const beforeReplay = await profile(successor.access_token);
     assert.equal(beforeReplay.status, 200);
     assert.deepEqual(await beforeReplay.json(), { sub: user.id });
