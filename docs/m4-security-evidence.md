@@ -1,5 +1,7 @@
 # M4 Security Baseline Evidence — Stage 1
 
+> **Review synchronization — 2026-12-15:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. This later local review revision changes comments/documents only; it is not pushed and has no CI run of its own. Never attribute the candidate run to this new revision.
+
 > **Current candidate / hồ sơ hiện tại:** source kiểm thử `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85` (LOG-01 đã tích hợp; main `57c4da3`). Xem [nghiệm thu và quyết định còn chờ](m4-acceptance.md). Phần gốc bên dưới là **lịch sử** tại các SHA được ghi, không phải trạng thái hiện tại của PR/findings. Cột/section **Final candidate** bổ sung và supersede đánh giá hiện hành, không thay kết quả đã chạy. Chưa có phê duyệt nghiệm thu M4.
 
 Owner: Phương (mphuong1702), Issue #37. Date: 2026-12-10, Asia/Saigon. **Baseline evidence only; not final M4 acceptance.** [Threat model](threat-model.md) · [50-item checklist](security-checklist.md) · [46-group matrix](m4-security-test-matrix.md).
@@ -263,7 +265,7 @@ Historical pre-commit stage 1 deliverable record (unchanged): Final deliverable 
 
 ## Final integrated candidate evidence (FINAL)
 
-Source SHA **`f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`**; branch feat/m4-security-acceptance. Main57c4da3 already merged; LOG-01 source commit be49688a936d35f97c393bc13c9237b14782ba0d cherry-picked as this SHA. The later acceptance-document commit changes documents only; it must retain the same identity-server/client-demo/workflow trees. These are new executions, not relabeled E-B/E-C/E-FO/E-RA. Final acceptance is **BLOCKED pending decisions/CI**, while the local deliverable is ready for team review.
+Local source/test SHA **`f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`**; branch feat/m4-security-acceptance. Main57c4da3 already merged; LOG-01 source commit be49688a936d35f97c393bc13c9237b14782ba0d cherry-picked as this SHA. Published candidate **`6c5e24a7b58f9cf171a60fc7550b546c498335fb`** added acceptance documents without changing the tested application trees and subsequently passed candidate CI. This later review revision changes only comments/documents; executable-token equivalence and build/typecheck are checked locally, not claimed as new full regression or a new CI run. The local executions below remain those at f5ca06d, not relabeled E-B/E-C/E-FO/E-RA. Final acceptance is **BLOCKED pending remaining decisions/review**, not by absent CI on the already verified candidate.
 
 ### Environment and execution
 
@@ -286,7 +288,7 @@ Windows; Node24.22.0, npm11.19.1, PostgreSQL17.11 native, Prisma CLI/Client/adap
 | FINAL-ENV | node tests/security/check-tracked-env.mjs | only permitted env examples tracked | PASS |
 | FINAL-S | bounded adapted harness, actual HTTP writer faults/RT expiry/process restart | 11/11 separate ad-hoc cases PASS | PASS |
 | FINAL-D | same managed instance, direct-AT healthy/failing writer | 2/2 separate cases PASS | PASS |
-| FINAL-CI | current local source/docs SHA | no push/run triggered | NOT RUN |
+| FINAL-CI | candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`; [run49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) | SUCCESS5/5; secrets/history/source scans PASS; both backend timezones266/266 | PASS (candidate CI only) |
 | FINAL-SCAN | local Gitleaks executable | unavailable | NOT RUN |
 
 Backend npm ci was not rerun in this worktree because ignored node_modules contains the preserved demo database. Installed tree npm ls is valid, and package/lock inputs are identical to the fresh clean install in the LOG-01 worktree; that prior install is historical evidence, not a new command here. Frontend npm ci actually ran now. Source/dependency inputs were not changed to force tests green.
@@ -324,7 +326,7 @@ RT-EXPIRY-REDACTION: refresh positive control200, target exact one newly issued 
 
 Seven event coverage: login.success/login.failure/mfa.success/mfa.failure/token.issued/token.revoked/logout.completed all normal producers persist in healthy controls; each has a real HTTP failing-writer case. token.revoked additionally covers direct-AT producer below. Existing unit/EventEmitter tests remain labeled unit evidence and do not substitute for these executions.
 
-### Direct AT controls and proposed contract wording
+### Direct AT controls and owner-confirmed wording
 
 Each control starts with a fresh user/Grant, successful refresh200, newly rotated live AT/RT sharing that Grant and profile200. No replay precedes revocation.
 
@@ -333,7 +335,7 @@ Each control starts with a fresh user/Grant, successful refresh200, newly rotate
 | HEALTHY-WRITER | PASS | 200 | 401 | 400 invalid_grant | 1 | 1 | 200/200 |
 | FAILING-WRITER | PASS | 200 | 401 | 400 invalid_grant | 1 | 0 | 200/200 |
 
-Both repeat dead-AT revocation200 with no additional audit attempt/event; old Grant absent; reauthorization creates a distinct Grant; no injected detail in HTTP/streams/DB. Historical probe expectedRT200 FAIL remains unchanged; it was an unsupported expectation, not proof of fail-open failure. Current Storage contract: [line34](m3-token-logout-contract.md), [merged owner explanation](https://github.com/SE2026-T28/SE2026-T28/pull/27#issuecomment-7152322119), adapter fence/delete and pinned dependency support current behavior. app.ts:82-83 and m3-integration-quang.md:28-30 contain contradictory wording. **Quang confirmation pending**; no policy/contract edit performed. Proposed wording for review: “Revoking a live AT returns200 and invalidates same-grant token artifacts through the adapter fence, including RT/Grant; a new authorization creates a fresh Grant. Return false from Provider revokeGrantPolicy does not suppress adapter revokeByGrantId. Direct-AT audit is emitted only after confirmed HTTP200 for a live token; repeated/unknown token200 adds no event.”
+Both repeat dead-AT revocation200 with no additional audit attempt/event; old Grant absent; reauthorization creates a distinct Grant; no injected detail in HTTP/streams/DB. Historical probe expectedRT200 FAIL remains unchanged; it was an unsupported expectation, not proof of fail-open failure. Current Storage contract: [line34](m3-token-logout-contract.md), [merged owner explanation](https://github.com/SE2026-T28/SE2026-T28/pull/27#issuecomment-7152322119), adapter fence/delete and pinned dependency support current behavior. The pre-review app.ts comment and m3-integration-quang.md wording contradicted that behavior. [Quang confirmed the proposed wording in review6343295301](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6343295301); **DIRECT-AT-DOC RESOLVED for owner confirmation and wording**. app.ts comments and the integration explanation are corrected in this revision; no executable configuration, adapter or token policy changed. Owner-confirmed explanation: “Revoking a live AT returns200 and invalidates same-grant token artifacts through the adapter fence, including RT/Grant; a new authorization creates a fresh Grant. Return false from Provider revokeGrantPolicy does not suppress adapter revokeByGrantId. Direct-AT audit is emitted only after confirmed HTTP200 for a live token; repeated/unknown token200 adds no event.”
 
 ### Scoped error assertion inventory (S3-36)
 
@@ -355,7 +357,9 @@ Every new owned run ends users0/auditRows0 for its exact IDs, sessions/capabilit
 
 ### CI, public evidence and history
 
-[Main CI49298191152](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49298191152) is SUCCESS for applications,secrets,frontend,backendUTC/backendBangkok on57c4da3. It does not certify f5ca06d or the later doc commit. PR40 remains Draft at remote9dd3b33; no remote mutation. Local tracked-env PASS is not Gitleaks. Final CI/security scan pending authorized push.
+Historical main CI49298191152 was SUCCESS at57c4da3; it is not the candidate run. **Candidate CI49335797085** is SUCCESS5/5 at **`6c5e24a7b58f9cf171a60fc7550b546c498335fb`**, verified directly from GitHub on2026-12-15. Secrets steps for tracked environments, Git history and current source are all SUCCESS; backend UTC/Asia-Bangkok each266/266, frontend and both audit gates succeed. PR #40 is **OPEN / Ready for review**, not Draft. Local Gitleaks remains NOT RUN. This local comment/docs revision has no CI of its own until an authorized push; do not attribute run49335797085 to the later revision.
+
+Historical pre-publication snapshot: when this ledger was authored before the push, FINAL-CI was NOT RUN and PR40 was Draft at remote9dd3b33. Those statements describe that earlier snapshot only and are superseded by the verified candidate results above. Local f5ca06d executions, DOC-01, E-FO/E-RA, and the original RT200-expectation FAIL are unchanged.
 
 All sanitized observations/commands/assertions/limits are included in these committed documents, so reviewers do not need private local paths to read the evidence after an authorized push. Raw private logs, DB files, manifests and credentials are not published. Local frozen-artifact digests bind supplementary records; no claim these private raw logs are already public.
 
@@ -368,3 +372,15 @@ All sanitized observations/commands/assertions/limits are included in these comm
 | FINAL-D | direct.json | `eff1431fee76906955be06f8e4ba05d792f63bef1ecfeddd49e2388a6cbf5bae` |
 
 Historical PR38/39 OPEN, F-01/F-02/F-03/F-04 states and old execution totals above are an archived record, superseded for current disposition by [acceptance registry](m4-acceptance.md#findings-and-risk-decisions). PR38 merged41cbb4a; PR39 mergedcc61372; PR43 merged57c4da3. E-FO/E-RA/history remain unchanged. RA-01 RESOLVED; RA-02 DEMO RISK ACCEPTED and M4-46 PARTIAL. **REFRESH-F02 stays OPEN**: passing schedules do not establish the historical failure root cause. No new risk acceptance, no Issue closure or final M4 sign-off.
+
+### Review evidence reconciliation — 2026-12-15
+
+| Scope | SHA / evidence | Result |
+| --- | --- | --- |
+| Local integration tests | `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; original FINAL-B/F/C/S/D ledgers | Historical local PASS, no full-suite rerun in this review correction |
+| Published candidate CI | `6c5e24a7b58f9cf171a60fc7550b546c498335fb`; [49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) | SUCCESS5/5: applications, secrets, frontend, backendUTC, backendAsia/Bangkok |
+| Candidate secret scanning | Same candidate; tracked-env + history Gitleaks + current-source Gitleaks | PASS in CI |
+| Local Gitleaks | No local execution | NOT RUN |
+| New local review revision | Comments/docs only; build/typecheck and executable-token comparison | Separate local checks; no CI run claimed for its new commit |
+
+DIRECT-AT-DOC owner confirmation resolves the wording issue, not REFRESH-F02 or any residual risk. The old direct-AT probe FAIL remains a historical expectedRT200 mismatch. Current matrix **41PASS/5PARTIAL** and checklist **44PASS/6PARTIAL** differ from the owner-confirmed40/6 and43/7 baseline solely by recording completed candidate scanning in M4-43 and SC-44; no new runtime test or risk acceptance is fabricated.
