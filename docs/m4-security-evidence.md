@@ -1,6 +1,6 @@
 # M4 Security Baseline Evidence — Stage 1
 
-> **Review synchronization — 2026-12-15:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. This later local review revision changes comments/documents only; it is not pushed and has no CI run of its own. Never attribute the candidate run to this new revision.
+> **Review synchronization — 2026-12-15:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. Historical preparation record (2026-12-15, correction c7a4ecf): the comment/docs correction was local and had no CI run at that time. This is not a live publication or CI-status statement; every subsequent run must be attributed to its own SHA.
 
 > **Current candidate / hồ sơ hiện tại:** source kiểm thử `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85` (LOG-01 đã tích hợp; main `57c4da3`). Xem [nghiệm thu và quyết định còn chờ](m4-acceptance.md). Phần gốc bên dưới là **lịch sử** tại các SHA được ghi, không phải trạng thái hiện tại của PR/findings. Cột/section **Final candidate** bổ sung và supersede đánh giá hiện hành, không thay kết quả đã chạy. Chưa có phê duyệt nghiệm thu M4.
 
@@ -265,7 +265,7 @@ Historical pre-commit stage 1 deliverable record (unchanged): Final deliverable 
 
 ## Final integrated candidate evidence (FINAL)
 
-Local source/test SHA **`f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`**; branch feat/m4-security-acceptance. Main57c4da3 already merged; LOG-01 source commit be49688a936d35f97c393bc13c9237b14782ba0d cherry-picked as this SHA. Published candidate **`6c5e24a7b58f9cf171a60fc7550b546c498335fb`** added acceptance documents without changing the tested application trees and subsequently passed candidate CI. This later review revision changes only comments/documents; executable-token equivalence and build/typecheck are checked locally, not claimed as new full regression or a new CI run. The local executions below remain those at f5ca06d, not relabeled E-B/E-C/E-FO/E-RA. Final acceptance is **BLOCKED pending remaining decisions/review**, not by absent CI on the already verified candidate.
+Local source/test SHA **`f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`**; branch feat/m4-security-acceptance. Main57c4da3 already merged; LOG-01 source commit be49688a936d35f97c393bc13c9237b14782ba0d cherry-picked as this SHA. Published candidate **`6c5e24a7b58f9cf171a60fc7550b546c498335fb`** added acceptance documents without changing the tested application trees and subsequently passed candidate CI. At preparation of the review correction, only comments/documents changed and executable-token equivalence/build/typecheck were checked locally; that record is not a new full regression or CI run. The local executions below remain those at f5ca06d, not relabeled E-B/E-C/E-FO/E-RA. Final acceptance is **BLOCKED pending remaining decisions/review**, not by absent CI on the already verified candidate.
 
 ### Environment and execution
 
@@ -357,11 +357,11 @@ Every new owned run ends users0/auditRows0 for its exact IDs, sessions/capabilit
 
 ### CI, public evidence and history
 
-Historical main CI49298191152 was SUCCESS at57c4da3; it is not the candidate run. **Candidate CI49335797085** is SUCCESS5/5 at **`6c5e24a7b58f9cf171a60fc7550b546c498335fb`**, verified directly from GitHub on2026-12-15. Secrets steps for tracked environments, Git history and current source are all SUCCESS; backend UTC/Asia-Bangkok each266/266, frontend and both audit gates succeed. PR #40 is **OPEN / Ready for review**, not Draft. Local Gitleaks remains NOT RUN. This local comment/docs revision has no CI of its own until an authorized push; do not attribute run49335797085 to the later revision.
+Historical main CI49298191152 was SUCCESS at57c4da3; it is not the candidate run. **Candidate CI49335797085** is SUCCESS5/5 at **`6c5e24a7b58f9cf171a60fc7550b546c498335fb`**, verified directly from GitHub on2026-12-15. Secrets steps for tracked environments, Git history and current source are all SUCCESS; backend UTC/Asia-Bangkok each266/266, frontend and both audit gates succeed. PR #40 is **OPEN / Ready for review**, not Draft. Local Gitleaks remains NOT RUN. Historical preparation record: the c7a4ecf comment/docs correction had no CI run when it was drafted locally. Later publication/results require their own SHA/run and are not inferred from run49335797085.
 
 Historical pre-publication snapshot: when this ledger was authored before the push, FINAL-CI was NOT RUN and PR40 was Draft at remote9dd3b33. Those statements describe that earlier snapshot only and are superseded by the verified candidate results above. Local f5ca06d executions, DOC-01, E-FO/E-RA, and the original RT200-expectation FAIL are unchanged.
 
-All sanitized observations/commands/assertions/limits are included in these committed documents, so reviewers do not need private local paths to read the evidence after an authorized push. Raw private logs, DB files, manifests and credentials are not published. Local frozen-artifact digests bind supplementary records; no claim these private raw logs are already public.
+All sanitized observations/commands/assertions/limits are included in these committed documents, so reviewers can read evidence in the versioned documents without relying on private local paths. Raw private logs, DB files, manifests and credentials are not published. Local frozen-artifact digests bind supplementary records; no claim these private raw logs are already public.
 
 | Evidence | Local artifact basename | SHA256 |
 | --- | --- | --- |
@@ -381,6 +381,6 @@ Historical PR38/39 OPEN, F-01/F-02/F-03/F-04 states and old execution totals abo
 | Published candidate CI | `6c5e24a7b58f9cf171a60fc7550b546c498335fb`; [49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) | SUCCESS5/5: applications, secrets, frontend, backendUTC, backendAsia/Bangkok |
 | Candidate secret scanning | Same candidate; tracked-env + history Gitleaks + current-source Gitleaks | PASS in CI |
 | Local Gitleaks | No local execution | NOT RUN |
-| New local review revision | Comments/docs only; build/typecheck and executable-token comparison | Separate local checks; no CI run claimed for its new commit |
+| Review correction preparation (historical) | c7a4ecf; comments/docs only; build/typecheck and executable-token comparison | Local checks at preparation, before publication; later CI must identify its own SHA/run |
 
 DIRECT-AT-DOC owner confirmation resolves the wording issue, not REFRESH-F02 or any residual risk. The old direct-AT probe FAIL remains a historical expectedRT200 mismatch. Current matrix **41PASS/5PARTIAL** and checklist **44PASS/6PARTIAL** differ from the owner-confirmed40/6 and43/7 baseline solely by recording completed candidate scanning in M4-43 and SC-44; no new runtime test or risk acceptance is fabricated.

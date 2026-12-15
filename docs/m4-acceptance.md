@@ -1,14 +1,14 @@
 # M4 Security Acceptance — candidate for team review
 
-> **Review synchronization — 2026-12-15:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. This later local review revision changes comments/documents only; it is not pushed and has no CI run of its own. Never attribute the candidate run to this new revision.
+> **Review synchronization — 2026-12-15:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. Historical preparation record (2026-12-15, correction c7a4ecf): the comment/docs correction was local and had no CI run at that time. This is not a live publication or CI-status statement; every subsequent run must be attributed to its own SHA.
 
-Local source/test SHA: **f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85**. Published candidate verified by CI: **6c5e24a7b58f9cf171a60fc7550b546c498335fb**. Branch feat/m4-security-acceptance, PR #40, main57c4da3 plus LOG-01. At6c5e24a the application trees match f5ca06d; this subsequent local review revision changes comments/docs only, with executable-token equivalence checked locally. No CI is claimed for its new commit. Refs #26, Refs #37.
+Local source/test SHA: **f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85**. Published candidate verified by CI: **6c5e24a7b58f9cf171a60fc7550b546c498335fb**. Branch feat/m4-security-acceptance, PR #40, main57c4da3 plus LOG-01. At6c5e24a the application trees match f5ca06d; this subsequent local review revision changes comments/docs only, with executable-token equivalence checked locally. At preparation of c7a4ecf no CI was available for that correction; this is a time-bound record, not a live CI-status statement. Refs #26, Refs #37.
 
 **Deliverable: READY FOR REVIEW. Final M4 acceptance: BLOCKED pending the explicit decisions/checks below.** Neither Issue is declared DONE; no new risk acceptance is inferred.
 
 ## Evidence and coverage
 
-[Evidence ledger](m4-security-evidence.md#final-integrated-candidate-evidence-final) · [46 groups](m4-security-test-matrix.md) · [50 checklist items](security-checklist.md) · [20 STRIDE threats](threat-model.md). Public sanitized results are embedded in this repository; private local logs are not the sole evidence. Candidate6c5e24a and its evidence are already published on PR #40, which is OPEN / Ready for review. Only this subsequent local comment/docs correction remains unpushed; its PR-body replacement below is prepared but not sent.
+[Evidence ledger](m4-security-evidence.md#final-integrated-candidate-evidence-final) · [46 groups](m4-security-test-matrix.md) · [50 checklist items](security-checklist.md) · [20 STRIDE threats](threat-model.md). Public sanitized results are embedded in this repository; private local logs are not the sole evidence. Candidate6c5e24a and its evidence are already published on PR #40, which is OPEN / Ready for review. Historical preparation record: the subsequent comment/docs correction and replacement body were local drafts before publication approval. Their later publication and CI status are tracked by the PR and SHA-specific run, not by this snapshot.
 
 | Set | PASS | FAIL | PARTIAL | SKIP | NOT RUN |
 | --- | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Composite PARTIAL rows include the remaining unverified subchecks/decisions (oth
 | DIRECT-AT-DOC | LOW contract consistency | RESOLVED: [Quang confirmed runtime/wording](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6343295301); app.ts comment and integration doc corrected; historicalRT200 probe FAIL retained | Owner confirmation complete; no policy/configuration/adapter change | No remaining wording gate; not a runtime defect or risk acceptance |
 | Historical README F-03 | MEDIUM reproducibility assurance | Missing opt-in text fixed; independent fresh literal README replay NOT RUN | Quang + independent reviewer | Open evidence gate for M4 handover; harness success is not literal replay |
 | Historical generated F-04 / DOC-01 | LOW reproducibility | Current normalized generation clean; original semantic drift/build-only-after-restore evidence retained | Quang reviews history and new hashes | No new content drift observed |
-| CI / scanner | Verified candidate evidence; separate local/revision limits | Candidate6c5e24a CI49335797085 SUCCESS5/5 including secrets/history/source; local Gitleaks NOT RUN | Already verified published candidate; after an authorized push, check the later review revision separately | Candidate CI gate satisfied for6c5e24a; no claim of CI for the new local commit |
+| CI / scanner | Verified candidate evidence; separate local/revision limits | Candidate6c5e24a CI49335797085 SUCCESS5/5 including secrets/history/source; local Gitleaks NOT RUN | Already verified published candidate; verify each later revision through its SHA-specific checks | Candidate CI gate satisfied for6c5e24a; the historical candidate result is not automatically evidence for a later commit |
 | RA-01 | LOW policy ambiguity | RESOLVED: DBA manual DELETE at age>=30days (<=cutoff), noUPDATE/no scheduler; six old simulations align | Lead/authorized DBA owns procedure | No new test PASS claimed |
 | RA-02 | MEDIUM enforcement assurance | DEMO RISK ACCEPTED by prior lead decision; DB enforcement NOT VERIFIED, technicalPARTIAL | Lead/DBA enforce separate roles before production | Accepted limitation for demo only; not a new acceptance or production approval |
 
@@ -41,7 +41,7 @@ Mock MFA is not a real independent factor; development signing keys and producti
 | AC01 Protected API | S3-12..24,34/35; live token/grant/account,audience/scope,401/403 and actual revoke→AT401 | PASS (tested scope) | Candidate CI PASS; reviewer/lead closure decision remains |
 | AC02 audit/secrets | Seven real normal producers and seven writer failures; direct-AT producer healthy/failing; DB validation/redaction; bounded process/lifecycle diagnostics | PASS (MVP tested scope) | Not a global outage/crash/native-output guarantee; retain demo policy |
 | AC03 integration | Real Provider/PostgreSQL HTTP, two actual Chrome executions at source SHA; RT expiry response fields; full backend-process restart with same DB/keys | PASS (documented scope) | Cookie jar restart is not Chrome restart; no production persistence guarantee |
-| AC04 CI/isolation/cleanup | Local ownership/safety/migrations/schema/fixtures/headers/cleanup PASS; candidate6c5e24a CI5/5 with secrets and both Docker backend timezones PASS | PASS (verified candidate scope) | New review-revision CI after authorized push; REFRESH-F02 remains an overall closure decision |
+| AC04 CI/isolation/cleanup | Local ownership/safety/migrations/schema/fixtures/headers/cleanup PASS; candidate6c5e24a CI5/5 with secrets and both Docker backend timezones PASS | PASS (verified candidate scope) | SHA-specific checks for any later revision; REFRESH-F02 remains an overall closure decision |
 
 Proposal: KEEP OPEN pending reviewer/lead decision on remaining findings; candidate6c5e24a CI already PASS; do not close because code merged or local tests pass.
 
@@ -50,7 +50,7 @@ Proposal: KEEP OPEN pending reviewer/lead decision on remaining findings; candid
 | AC | Requirement | Status | Evidence / pending decision |
 | --- | --- | --- | --- |
 | 1 | Required security cases pass | PARTIAL | New executions PASS; REFRESH-F02 root-cause disposition open |
-| 2 | CI,secret scan,dependency gate | PASS (candidate6c5e24a) | CI49335797085 SUCCESS5/5; candidate secrets PASS, audits0; local Gitleaks NOT RUN separately; no CI claim for the unpushed review revision |
+| 2 | CI,secret scan,dependency gate | PASS (candidate6c5e24a) | CI49335797085 SUCCESS5/5; candidate secrets PASS, audits0; local Gitleaks NOT RUN separately; the result applies only to the named candidate, not automatically to later revisions |
 | 3 | Threat model/assets/boundaries/mitigations | PASS (document prepared) | 20 STRIDE rows, source/test links; reviewer approval pending |
 | 4 | Checklist reconciled with actual system | PASS (inventory complete) | 50items with current/historical columns and six explicit PARTIAL items |
 | 5 | Residual risks classified/disposed | PARTIAL | RA decisions retained; unaccepted decisions explicitly pending |
@@ -71,12 +71,12 @@ Proposal: KEEP OPEN. No final M4 or production acceptance in this report.
 - [ ] Nam/Châu Anh: confirm MFA/lifecycle scope; frontend/browser residuals; no multi-engine claim.
 - [ ] Independent reviewer: literal README reproduction or explicit lead decision about this evidence gap.
 - [x] Candidate6c5e24a published; CI49335797085 SUCCESS5/5 and candidate history/source secret scans verified. PR is Ready for review.
-- [ ] Lead: review this local correction, authorize its publication/checks and decide outstanding risk dispositions; no protection bypass.
+- [ ] Lead: decide outstanding risk dispositions and final sign-off; publication approval does not resolve these decisions or bypass protection.
 - [ ] After re-review, checks for the later revision and remaining decisions, decide PR40 merge and Issue26/37 closure separately.
 
-## Prepared replacement PR description — not sent in this review revision
+## PR description prepared during review — historical drafting record
 
-The candidate and previous description were already published. The replacement below reflects the current Ready-for-review status and verified candidate CI; it is prepared locally only and is not a claim that this correction has been pushed.
+Historical drafting record: this replacement was prepared for publication approval during the review correction. Its source/test SHA, candidate CI and Ready-for-review statements are scoped to the named evidence; its drafting status must not be read as the live PR publication state.
 
 ### M4 security acceptance — review corrections
 
@@ -90,11 +90,11 @@ Source/test local: `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`. Candidate đã đ
 
 LOG-01 RESOLVED trong phạm vi đã test; REFRESH-F02 vẫn OPEN, chưa xác định nguyên nhân lịch sử. RA-01 RESOLVED, RA-02 DEMO RISK ACCEPTED theo quyết định cũ; M4-46 vẫn PARTIAL. README replay độc lập và các quyết định còn lại chưa được tự xác nhận; không có risk acceptance mới, chưa tuyên bố nghiệm thu M4 hoặc hoàn thành Issue26/37.
 
-Commit xử lý review sau6c5e24a chỉ đổi comment/tài liệu: build/typecheck và equivalence được kiểm tra local; cần CI riêng sau khi được phép push. Không gọi run49335797085 là CI của commit mới này. Hồ sơ và bảng nghiệm thu nằm trong docs/m4-acceptance.md, docs/m4-security-evidence.md cùng matrix/checklist/threat model.
+Bản sửa review sau6c5e24a chỉ đổi comment/tài liệu; build/typecheck và equivalence đã được kiểm tra local. Mỗi revision được đối chiếu với run theo đúng SHA; run49335797085 chỉ xác nhận candidate6c5e24a. Hồ sơ và bảng nghiệm thu nằm trong docs/m4-acceptance.md, docs/m4-security-evidence.md cùng matrix/checklist/threat model.
 
-## Prepared Issue updates — not sent in this review revision
+## Issue update drafts — historical preparation record, not an instruction to post
 
-**Issue26:** AC01–04 PASS trong phạm vi candidate6c5e24a đã có CI5/5; local source/testf5ca06d. DIRECT-AT-DOC được Quang xác nhận và wording đã sửa local, không đổi policy; REFRESH-F02 vẫn OPEN và quyết định đóng Issue vẫn chờ reviewer/lead. Revision comment/docs mới chưa push/chưa có CI riêng. Đề xuất KEEP OPEN; không tự đóng.
+**Issue26:** AC01–04 PASS trong phạm vi candidate6c5e24a đã có CI5/5; local source/testf5ca06d. DIRECT-AT-DOC được Quang xác nhận và wording đã sửa local, không đổi policy; REFRESH-F02 vẫn OPEN và quyết định đóng Issue vẫn chờ reviewer/lead. Tại lúc lập bản sửa review, revision comment/docs còn ở local và chưa có CI; đây là ghi nhận lịch sử, không phải trạng thái xuất bản hiện tại. Đề xuất KEEP OPEN; không tự đóng.
 
 **Issue37:** Candidate CI49335797085 và secrets PASS, Local Gitleaks NOT RUN riêng. Matrix41PASS/5PARTIAL, checklist44PASS/6PARTIAL; thay đổi đếm chỉ M4-43/SC-44. LOG-01/RA-01 giữ RESOLVED, RA-02 giữ DEMO RISK ACCEPTED, REFRESH-F02 OPEN; README độc lập và các quyết định còn lại chưa được thay trưởng nhóm xác nhận. Đề xuất KEEP OPEN; chưa nghiệm thu M4.
 
