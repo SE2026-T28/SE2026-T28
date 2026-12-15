@@ -384,3 +384,43 @@ Historical PR38/39 OPEN, F-01/F-02/F-03/F-04 states and old execution totals abo
 | Review correction preparation (historical) | c7a4ecf; comments/docs only; build/typecheck and executable-token comparison | Local checks at preparation, before publication; later CI must identify its own SHA/run |
 
 DIRECT-AT-DOC owner confirmation resolves the wording issue, not REFRESH-F02 or any residual risk. The old direct-AT probe FAIL remains a historical expectedRT200 mismatch. Current matrix **41PASS/5PARTIAL** and checklist **44PASS/6PARTIAL** differ from the owner-confirmed40/6 and43/7 baseline solely by recording completed candidate scanning in M4-43 and SC-44; no new runtime test or risk acceptance is fabricated.
+
+### E-SL
+
+ID Token and refreshed-token logging coverage — 2026-12-15.
+
+Review: [Nam 6344558412](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6344558412). This was a test-coverage gap, not evidence of observed token leakage. Baseline: `eb168872d813561e1e90d1791c6bd7d1dac76ff8` plus the two uncommitted test changes verified below; the later local commit packages those tested bytes. No production/configuration/adapter/policy changes. Historical evidence and CI SHA/run attribution remain unchanged; no CI run is claimed for this local revision.
+
+Environment: Windows, Node24.22.0, npm11.19.1, PostgreSQL17.11 native driver. Each harness creates a fresh app04_test instance, proves control-file/live server identity before migration, uses owned credentials, and revokes the session/stops its owned instance. No existing/demo database is used. Tests use the real HTTP Provider and PostgreSQL; browser E2E is not run in this task.
+
+Spec: the authorization-code response must supply a nonempty ID Token as well as the existing AT/RT/code. Refresh must supply AT and rotated RT; ID Token is optional, but if its property is present it must be a nonempty string and be checked. All collected values cross the existing private fd3 pipe only. Parent assertions inspect stdout and stderr using boolean inclusion checks and field-name-only diagnostics; malformed control JSON and a missing completion marker cannot echo captured values.
+
+| Check | Expected | Actual / result |
+| --- | --- | --- |
+| RED, baseline child with expanded parent requirements | Fail on omitted token field, without printing token values | Targeted Node24 run: 0/1 PASS, 1 expected FAIL at `missing secret field idToken`; child completed real flow, session revoked and instance stopped |
+| Targeted GREEN | Both synthetic controls and real child test execute | 3/3 PASS, 0 FAIL/SKIP; runtime marker confirms code ID Token, refreshed AT, RT rotation and refreshed ID Token present |
+| Assertion sensitivity | Detect synthetic token values in each stream, retain clean control | 14 expected assertion rejections (seven token/code fields x two streams), with field-name diagnostics only; clean controls pass. No real token is injected into logs |
+| Optional refresh ID Token | Accept absence without inventing a required issuance contract; validate presence | Synthetic absent/present controls pass; missing/empty required fields, missing/empty optional value when marked present, and unmarked optional value are rejected. Real Provider returned refresh ID Token in the verified runs; absence was not observed from a real alternate Provider configuration |
+| Full UTC | Existing regressions plus two additional control tests pass | 268/268 PASS, 0 FAIL/SKIP; code/refresh token logging marker executed |
+| Full Asia/Bangkok | Same assertions with Prisma UTC sessions on non-UTC server | 268/268 PASS, 0 FAIL/SKIP; code/refresh token logging marker executed |
+| Per full harness safety/integration gates | Safety, migrations, schema, fixtures, headers, smoke and cleanup stay enforced | Safety7/7; five migrations deployed then deploy repeated; schema diff empty; parallel fixture/registration14/14 x2; headers2/2 and smoke PASS; users=0, session invalidated, owned PostgreSQL stopped |
+
+Commands from identity-server:
+
+```powershell
+# Standalone build/typecheck; also executed by each full harness.
+npm.cmd run build
+# Full backend with fresh owned databases, sequentially:
+npm.cmd run test:isolated -- --driver=native --timezone=UTC
+npm.cmd run test:isolated -- --driver=native --timezone=Asia/Bangkok
+```
+
+Targeted command: `$env:npm_execpath='C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js'; node C:/Users/mp/.codex/artifacts/pr40-secret-logging-20261215/targeted-harness.mjs --driver=native --timezone=UTC`.
+
+Targeted runner: external verification copy of run-isolated-tests.mjs, using the same ownership, migration, schema, parallel-fixture and cleanup checks; it selects `node --test dist/test/secret-logging.test.js` instead of the complete backend stage. It is invoked with Node24 and npm_execpath pointing at the installed npm-cli.js. A final targeted rerun includes the safe boolean marker diagnostic; no harness/source file is committed. One exploratory npm-exec invocation selected a different Node version and was interrupted; an initial Node24 attempt was also interrupted. Neither is counted as RED/GREEN evidence. Their owned ports are closed; no fallback to existing databases occurred. The completed RED/GREEN/full runs have successful cleanup evidence.
+
+Tested-file SHA256 (raw working-tree bytes): secret-logging-child.ts `b30116407463e1eeceb6f9c0612ccf69b42c785e87a616222a12e4b791aeeec8`; secret-logging.test.ts `347a30282871610c72e6a44d828aa916e1ceff370806112c8bd561aaf009cdd3`. Local logs/runner/full diff are outside the repository under the dated pr40-secret-logging artifact directory; logs/control payloads and credentials are not published.
+
+Generated Prisma output had no normalized content diff (including inline metadata); after all test runs, only generated line-ending changes were restored from HEAD. This does not replace the historical DOC-01 qualification.
+
+The suite count increases from266 to268 only because of the two synthetic/manifest control tests; historical266/266 results are not rewritten. Existing 30-second child timeout, fd3 channel, all previous secret/path markers and context cleanup are retained. Coverage remains bounded to the exercised success/error paths and exact captured token values, not arbitrary encodings, native/OS output or every hypothetical failure. Matrix41PASS/5PARTIAL and checklist44PASS/6PARTIAL do not change. LOG-01 remains scoped RESOLVED; REFRESH-F02 remains OPEN. No new risk acceptance, independent README-replay confirmation, Issue26/37 closure or final M4 acceptance.
