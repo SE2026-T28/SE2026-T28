@@ -1,5 +1,7 @@
 # M4 Security Baseline Evidence — Stage 1
 
+> **E-GL approved follow-up — 2026-12-15:** [approved exception and verification](m4-security-evidence.md#e-gl-approved). Exactly one historical public-SHA fingerprint is approved and applied. Local v8.30.1 full-ref history/source scans PASS; independent synthetic controls remain detected. New revision CI is NOT RUN. Earlier FAIL/PASS/NOT RUN statements below retain their named historical snapshot. Current matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**. REFRESH-F02 remains OPEN; no final M4 or README-replay acceptance.
+
 > **Review synchronization — 2026-12-15:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. Historical preparation record (2026-12-15, correction c7a4ecf): the comment/docs correction was local and had no CI run at that time. This is not a live publication or CI-status statement; every subsequent run must be attributed to its own SHA.
 
 > **Current candidate / hồ sơ hiện tại:** source kiểm thử `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85` (LOG-01 đã tích hợp; main `57c4da3`). Xem [nghiệm thu và quyết định còn chờ](m4-acceptance.md). Phần gốc bên dưới là **lịch sử** tại các SHA được ghi, không phải trạng thái hiện tại của PR/findings. Cột/section **Final candidate** bổ sung và supersede đánh giá hiện hành, không thay kết quả đã chạy. Chưa có phê duyệt nghiệm thu M4.
@@ -383,13 +385,15 @@ Historical PR38/39 OPEN, F-01/F-02/F-03/F-04 states and old execution totals abo
 | Local Gitleaks | No local execution | NOT RUN |
 | Review correction preparation (historical) | c7a4ecf; comments/docs only; build/typecheck and executable-token comparison | Local checks at preparation, before publication; later CI must identify its own SHA/run |
 
-DIRECT-AT-DOC owner confirmation resolves the wording issue, not REFRESH-F02 or any residual risk. The old direct-AT probe FAIL remains a historical expectedRT200 mismatch. Current matrix **41PASS/5PARTIAL** and checklist **44PASS/6PARTIAL** differ from the owner-confirmed40/6 and43/7 baseline solely by recording completed candidate scanning in M4-43 and SC-44; no new runtime test or risk acceptance is fabricated.
+DIRECT-AT-DOC owner confirmation resolves the wording issue, not REFRESH-F02 or any residual risk. The old direct-AT probe FAIL remains a historical expectedRT200 mismatch. At the earlier review reconciliation, matrix **41PASS/5PARTIAL** and checklist **44PASS/6PARTIAL** differed from the owner-confirmed40/6 and43/7 baseline solely by recording completed candidate scanning in M4-43 and SC-44; no new runtime test or risk acceptance is fabricated.
 
 ### E-SL
 
 ID Token and refreshed-token logging coverage — 2026-12-15.
 
-Review: [Nam 6344558412](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6344558412). This was a test-coverage gap, not evidence of observed token leakage. Baseline: `eb168872d813561e1e90d1791c6bd7d1dac76ff8` plus the two uncommitted test changes verified below; the later local commit packages those tested bytes. No production/configuration/adapter/policy changes. Historical evidence and CI SHA/run attribution remain unchanged; no CI run is claimed for this local revision.
+Review: [Nam 6344558412](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6344558412). Execution baseline commit: `eb168872d813561e1e90d1791c6bd7d1dac76ff8`.
+
+This was a test-coverage gap; no disclosure was observed. The two test changes below were uncommitted at verification; their later local commit packages those tested bytes. No production/configuration/adapter/policy changes. Historical evidence and CI SHA/run attribution remain unchanged; no CI run is claimed for this local revision.
 
 Environment: Windows, Node24.22.0, npm11.19.1, PostgreSQL17.11 native driver. Each harness creates a fresh app04_test instance, proves control-file/live server identity before migration, uses owned credentials, and revokes the session/stops its owned instance. No existing/demo database is used. Tests use the real HTTP Provider and PostgreSQL; browser E2E is not run in this task.
 
@@ -423,4 +427,81 @@ Tested-file SHA256 (raw working-tree bytes): secret-logging-child.ts `b301164074
 
 Generated Prisma output had no normalized content diff (including inline metadata); after all test runs, only generated line-ending changes were restored from HEAD. This does not replace the historical DOC-01 qualification.
 
-The suite count increases from266 to268 only because of the two synthetic/manifest control tests; historical266/266 results are not rewritten. Existing 30-second child timeout, fd3 channel, all previous secret/path markers and context cleanup are retained. Coverage remains bounded to the exercised success/error paths and exact captured token values, not arbitrary encodings, native/OS output or every hypothetical failure. Matrix41PASS/5PARTIAL and checklist44PASS/6PARTIAL do not change. LOG-01 remains scoped RESOLVED; REFRESH-F02 remains OPEN. No new risk acceptance, independent README-replay confirmation, Issue26/37 closure or final M4 acceptance.
+The suite count increases from266 to268 only because of the two synthetic/manifest control tests; historical266/266 results are not rewritten. Existing 30-second child timeout, fd3 channel, all previous secret/path markers and context cleanup are retained. Coverage remains bounded to the exercised success/error paths and exact captured token values, not arbitrary encodings, native/OS output or every hypothetical failure. At E-SL preparation, matrix41PASS/5PARTIAL and checklist44PASS/6PARTIAL were unchanged; the later E-GL gate reassessment is recorded separately. LOG-01 remains scoped RESOLVED; REFRESH-F02 remains OPEN. No new risk acceptance, independent README-replay confirmation, Issue26/37 closure or final M4 acceptance.
+
+### E-GL
+
+Initial pre-approval investigation date: 2026-12-15, Windows; starting revision and PR remote `98d4c2051d9be5b344d03528782a94017d7ab3dc`. This investigation changes documents only; no new CI or final acceptance is claimed.
+
+#### Historical CI failure and exact reproduction
+
+[CI49546245558](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49546245558) on the starting revision is **FAILURE**, four jobs PASS and secrets FAIL. Both Docker backends pass268/268, including the E-SL presence marker and successful ownership/cleanup; frontend/applications PASS. Tracked-env rejection PASS, history scan FAIL, current-source scan SKIPPED. Prior [CI49460186746](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49460186746) at eb16887 is SUCCESS5/5, not evidence for the new revision.
+
+At pre-approval investigation, workflow: fetch-depth0; pinned ghcr.io/gitleaks/gitleaks:v8.30.1; `git /repo --redact --log-opts="--all"`, then `dir /repo --redact`. At that time no repository Gitleaks policy/ignore file or environment configuration override was present. All fetched branches/history are included, not only PR commits. CI checked out merge snapshot `4a2d9d30ffd094abc86bbefde26c0969f0cee10e` (PR revision merged with main57c4da3).
+
+Docker is unavailable locally. Official Windows x64 v8.30.1 binary was downloaded from the upstream release and SHA256 matched its published checksum: `d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e`. This is the same scanner version/default rules and flags on Windows, not an execution of the Linux container. A fresh remote clone plus the CI merge ref reproduces125 scanned commits and exactly one identical finding. Local linked-worktree all-ref scanning also identifies the same fingerprint; Git graph object counts are not substituted for scanner patch counts.
+
+| Metadata | Redacted / non-sensitive evidence |
+| --- | --- |
+| Commit introducing finding | `98d4c2051d9be5b344d03528782a94017d7ab3dc` |
+| File / original line | docs/m4-security-evidence.md:392 in that immutable commit |
+| RuleID | generic-api-key |
+| Fingerprint | `98d4c2051d9be5b344d03528782a94017d7ab3dc:docs/m4-security-evidence.md:generic-api-key:392` |
+| Matched context, value withheld | token leakage. Baseline: REDACTED |
+| Classification | Confirmed false positive: in-memory equality proves the captured40-hex value is the public baseline Git commit object ID, not a credential |
+| Cause | The generic heuristic treats the nearby word and separator as a key declaration and the following public SHA as its high-entropy value |
+
+No credential was used, no rotation is indicated by this particular finding, and no value read from a scanner finding is published. Reports/logs use100% redaction; displayed metadata omits the capture. The baseline ancestry scan is a diagnostic control only, not a reduced replacement for the required --all gate.
+
+#### Local change and results
+
+Minimal wording change separates the baseline identity from the security-description sentence, avoiding the ambiguous key-like wording without dropping evidence or weakening tests. It is applied locally only. Deleting/rewording a later snapshot does not remove the immutable historical finding.
+
+| Check | Actual result |
+| --- | --- |
+| Original CI merge snapshot history, --all | FAIL, exit1,125 commits, one exact fingerprint |
+| Original current-source snapshot | FAIL, exit1, the same rule/file/line |
+| Baseline eb16887 reachable ancestry (diagnostic) | PASS, exit0; not the --all acceptance gate |
+| New commit range eb16887..98d4c20 (diagnostic) | FAIL, exit1, one identical finding |
+| Corrected current-source snapshot | Local PASS, exit0, empty findings report |
+| History after local wording change, --all | FAIL, exit1, same immutable fingerprint; blocker NOT resolved |
+| Committed environment files | PASS; only .env.example is permitted/tracked |
+| Build/typecheck and targeted secret logging | Local PASS: build exit0; targeted3/3, 0FAIL/SKIP; code/refresh token presence marker executes |
+| Owned DB verification / cleanup | PostgreSQL17.11 native, fresh app04_test only; ownership, migrations twice/schema diff, safety7, parallel14x2, headers2/smoke PASS, users0; session revoked and owned instance stopped |
+| Full backend UTC/Asia-Bangkok this investigation | NOT RUN: no executable/test change; historical CI49546245558 backend268/268 per timezone remains correctly attributed |
+
+Scanner commands use the official local binary with `--redact=100 --report-format=json --report-path <outside-repo> --no-banner`: `git <clean-CI-snapshot> --log-opts="--all"` and `dir <clean-source-snapshot>`. Final source scanning copies all current tracked document revisions to that clean snapshot, excluding ignored local credentials/dependencies/demo databases just as a clean secrets-job checkout does. No tracked source path is omitted. Project gate: `node tests/security/check-tracked-env.mjs`. Build: `npm.cmd run build`. Targeted runner: the E-SL external ownership-preserving harness, invoked with Node24/npm_execpath and `--driver=native --timezone=UTC`; it selects `node --test dist/test/secret-logging.test.js`, not full regression. No harness or test file changes in this investigation. Generated output is normalized-compared before restoring only generation line endings; no metadata semantics change is inferred from a post-restore build alone.
+
+#### Historical proposal — before lead approval
+
+Proposed narrowest option: add only the exact historical fingerprint above to the root .gitleaksignore after lead approval, documenting that this immutable match is a public Git-object ID. The upstream v8.30.1 [fingerprint mechanism](https://github.com/gitleaks/gitleaks/blob/v8.30.1/README.md#gitleaksignore) supports per-finding exceptions. Do not exempt generic-api-key globally, a whole docs path, SHA-shaped values globally or the secret-logging tests; do not shrink --all, disable scans or rewrite pushed history. No ignore file, rule, workflow or history change is made here, and no exception-based PASS is claimed. After approval/implementation, both unchanged-scope scans and SHA-specific CI must be rerun.
+
+Pre-approval final-status counts: matrix40PASS/5PARTIAL/1FAIL and checklist43PASS/6PARTIAL/1FAIL. Only M4-43/SC-44 move from PASS to FAIL because the enforced history gate fails; earlier41/5 and44/6 tallies are retained as historical assessments. TM-18 stays PARTIAL as a broader supply-chain risk assessment, with the failed gate now explicit. Issue26 AC04 and Issue37 CI acceptance are not satisfied. REFRESH-F02 remains OPEN; LOG-01, RA-01/RA-02, E-FO/E-SL, README replay limits and all other residual-risk decisions are unchanged. **Historical verdict before approval: BLOCKED**, pending that policy decision and passing required gates. No commit/push/PR body/comment/re-review action was taken in the initial investigation; the approved follow-up below supersedes readiness only.
+
+### E-GL-approved
+
+Lead decision, 2026-12-15: approve only the confirmed public-Git-object-ID false positive from the E-GL investigation. Implemented through the official v8.30.1 fingerprint mechanism in root `.gitleaksignore`, with exactly one active line:
+
+```text
+98d4c2051d9be5b344d03528782a94017d7ab3dc:docs/m4-security-evidence.md:generic-api-key:392
+```
+
+The exception binds immutable commit, file, RuleID and original line. It does not exempt a path, rule, all public SHA values, future commits, source scans or any other finding. The wording correction from E-GL remains. No global allowlist, scanner flag/scope change, baseline suppression, workflow edit or history rewrite. No production or test logic change. Approval of this known false positive is not acceptance of another residual risk.
+
+Verified upstream v8.30.1 `cmd/root.go` loads `.gitleaksignore` from the source directory as well as the optional ignore-path flag; the unchanged Docker workflow can therefore use the source-root file without a working-directory/workflow edit. Local checks use the checksum-verified Windows v8.30.1 binary described above; Docker is unavailable. All logs/reports use100% redaction. Verification starts at98d4c20 plus the local documents/exception; the handover commit packages that snapshot and is scanned again after commit. No CI result is inferred for the new revision.
+
+| Check | Expected / actual result |
+| --- | --- |
+| Full-ref history | Same `git <repo> --redact=100 --log-opts="--all"` scope: local PASS, exit0, empty findings after the single approved fingerprint; linked-worktree refs and clean CI-snapshot refs are checked separately |
+| Current source | `dir <clean-source>` with every tracked file/document and root exception: local PASS, exit0, empty findings; no ignored credential/runtime/dependency substitution for CI source |
+| Committed environment files | PASS: `node tests/security/check-tracked-env.mjs`, only .env.example permitted |
+| Integrity: history synthetic control | Independent disposable Git repository, same `generic-api-key` rule, docs path and line392, different immutable commit/fingerprint: expected exit1, exactly one REDACTED finding detected despite the approved ignore file |
+| Integrity: source synthetic control | Same harmless deterministic non-credential fixture and approved ignore file: expected exit1, exactly one REDACTED finding; the exception does not mask current/future same-path matches |
+| Production/test/workflow scope | Unchanged; no database/demo operation or new regression needed for documents/exception only. Build/targeted3/3 and CI268/268 per timezone remain the correctly attributed earlier E-GL/E-SL evidence, not newly rerun tests |
+| New revision CI | NOT RUN: local commit only, no push, PR body/comment or re-review request |
+
+The two control failures are expected evidence of detection sensitivity, not unexplained scanner failures. Synthetic values are generated solely for detection testing and are never printed. The source/history finding metadata is inspected only in redacted form. The original CI FAILURE49546245558 and original pre-exception local failures remain historical; no deletion/rewording-only fix is claimed.
+
+Commands use the official binary, `--redact=100 --report-format=json --report-path <outside-repository> --no-banner`, `git <source> --log-opts="--all"` and `dir <source>`. Scan from outside the source directory verifies the official source-root ignore discovery. No baseline-path, enable-rule filter, reduced commit range or path exclusion is used for acceptance. Supplemental baseline/range diagnostics in E-GL remain diagnostics only. Scanner reports, synthetic-control metadata, full diff and row audit are exported outside the repository in the approved-follow-up artifact directory.
+
+Current matrix41PASS/5PARTIAL and checklist44PASS/6PARTIAL: only M4-43/SC-44 return from intermediate FAIL to PASS for verified local scanning under the approved exact exception. All46/50 rows are recounted; no other status/requirement is changed. TM-18 remains PARTIAL; new revision CI and acceptance gate remain PARTIAL/NOT RUN until authorized publication and successful SHA-specific CI. REFRESH-F02 stays OPEN, independent README replay remains unconfirmed and all existing residual-risk decisions remain unchanged. **READY FOR PUSH** is a local handover recommendation, not permission to push, merge, close Issues or declare final M4 acceptance.
