@@ -35,12 +35,12 @@ async function startServer(): Promise<void> {
         try {
           await drainAuditBeforeDisconnect(() => app.locals.oidcAudit?.drain() ?? Promise.resolve(), disconnectPrisma);
         } catch (error) {
-          console.error("Identity Server shutdown failed", error);
+          console.error("Identity Server shutdown failed");
           process.exitCode = 1;
         }
 
         if (serverError) {
-          console.error("HTTP server shutdown failed", serverError);
+          console.error("HTTP server shutdown failed");
           process.exitCode = 1;
         }
       })();
@@ -52,11 +52,11 @@ async function startServer(): Promise<void> {
 }
 
 void startServer().catch(async (error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  console.error("Identity Server startup failed");
   try {
     await disconnectPrisma();
   } catch (disconnectError) {
-    console.error("Prisma cleanup failed", disconnectError);
+    console.error("Prisma cleanup failed");
   }
   process.exitCode = 1;
 });
