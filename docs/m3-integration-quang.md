@@ -27,8 +27,13 @@ M3 acceptance claim.
 - Direct Access Token revocation now records `token.revoked` after the Provider
   has destroyed a live token and the HTTP operation finishes with 200. The
   custom `revokeGrantPolicy` keeps the Provider 9.12.2 default return values,
-  so revoking an AT still does not revoke the whole Grant. An unknown/already
-  revoked token returns RFC 7009's 200 without a duplicate audit event.
+  but returning false does not skip token-model `revokeByGrantId()` calls.
+  Our adapter fences the grant and deletes its artifacts, including the Grant
+  row, so the same-grant RT cannot continue (`invalid_grant`). A new
+  authorization creates a fresh Grant. An unknown/already revoked token returns
+  RFC 7009's 200 without a duplicate audit event. This is the existing runtime
+  behavior [confirmed by Quang](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6343295301),
+  not a change to Provider configuration, adapter logic or token policy.
 - Interaction password failures and completed Provider login feed the same
   audit recorder. MFA verification success/failure is mapped from Nam's safe
   event channel; an internal interaction UID selects one correlation UUID but

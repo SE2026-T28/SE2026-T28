@@ -70,12 +70,17 @@ try {
   if (!authorizationCode) throw new Error("authorization code missing");
   const exchanged = await fetch(`${issuer}/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", client_id: "app04-react-demo", redirect_uri: "http://localhost:5173/callback", code: authorizationCode, code_verifier: success.verifier }) });
   if (exchanged.status !== 200) throw new Error("authorization-code exchange failed");
-  const tokens = await exchanged.json() as { access_token?: string; refresh_token?: string };
+  const tokens = await exchanged.json() as { access_token?: string; id_token?: string; refresh_token?: string };
   if (!tokens.access_token) throw new Error("access token missing");
   if (!tokens.refresh_token) throw new Error("refresh token missing");
+  if (typeof tokens.id_token !== "string" || tokens.id_token.length === 0) throw new Error("ID Token missing");
   const refreshed = await fetch(`${issuer}/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "refresh_token", client_id: "app04-react-demo", refresh_token: tokens.refresh_token }) });
   if (refreshed.status !== 200) throw new Error("refresh-token exchange failed");
-  const rotated = await refreshed.json() as { refresh_token?: string };
+  const rotated = await refreshed.json() as { access_token?: string; id_token?: string; refresh_token?: string };
+  if (typeof rotated.access_token !== "string" || rotated.access_token.length === 0) throw new Error("refreshed access token missing");
+  // Refresh ID Token issuance is optional; a returned value must still be covered.
+  const refreshedIdTokenPresent = Object.hasOwn(rotated, "id_token");
+  if (refreshedIdTokenPresent && (typeof rotated.id_token !== "string" || rotated.id_token.length === 0)) throw new Error("refreshed ID Token invalid");
   if (!rotated.refresh_token) throw new Error("rotated refresh token missing");
   if (rotated.refresh_token === tokens.refresh_token) throw new Error("refresh token did not rotate");
   const wrongPasswordFlow = await flow("m4-wrong-password"); const wrongPasswordResponse = await post(wrongPasswordFlow.request, `${wrongPasswordFlow.loginPath}/login`, { email, password: wrongPassword, csrf: wrongPasswordFlow.csrf });
@@ -95,6 +100,6 @@ try {
   let interactionFailures = 0; const interactionAudit = createInteractionAudit("app04-react-demo", async () => { throw new Error(auditFailure); }, () => { interactionFailures++; }); interactionAudit.loginFailure("m4-audit-interaction"); await interactionAudit.drain(); if (interactionFailures !== 1) throw new Error("interaction audit callback did not execute");
   let oidcFailures = 0; const providerEvents = new EventEmitter(); const oidcAudit = registerOidcAudit(providerEvents as never, "app04-react-demo", async () => { throw new Error(auditFailure); }, () => { oidcFailures++; }); providerEvents.emit("grant.success", { oidc: { entities: { AccessToken: { accountId: account.id, scope: "openid" } }, params: { grant_type: "authorization_code" } } }); await oidcAudit.drain(); if (oidcFailures !== 1) throw new Error("OIDC audit callback did not execute");
   await context.drainAudit();
-  manifest = { password, wrongPassword, wrongMfa, pepper, providerFailure, genericError, auditFailure, passwordHash: stored.passwordHash, demoCode, browserCookie: wrongMfaFlow.jar.get("app04_mfa_browser") ?? "", authorizationCode, accessToken: tokens.access_token, refreshToken: tokens.refresh_token, refreshedToken: rotated.refresh_token, wrongPasswordReached: "true", wrongMfaReached: "true", providerFailureReached: "true", genericErrorReached: "true", interactionAuditFailureReached: "true", oidcAuditFailureReached: "true" };
+  manifest = { password, wrongPassword, wrongMfa, pepper, providerFailure, genericError, auditFailure, passwordHash: stored.passwordHash, demoCode, browserCookie: wrongMfaFlow.jar.get("app04_mfa_browser") ?? "", authorizationCode, accessToken: tokens.access_token, idToken: tokens.id_token, refreshToken: tokens.refresh_token, refreshedAccessToken: rotated.access_token, refreshedToken: rotated.refresh_token, refreshedIdTokenPresent: String(refreshedIdTokenPresent), ...(refreshedIdTokenPresent ? { refreshedIdToken: rotated.id_token! } : {}), wrongPasswordReached: "true", wrongMfaReached: "true", providerFailureReached: "true", genericErrorReached: "true", interactionAuditFailureReached: "true", oidcAuditFailureReached: "true" };
 } finally { await context?.close(); }
 const fd = Number(process.env.M4_SECRET_CONTROL_FD ?? "3"); writeSync(fd, JSON.stringify(manifest), undefined, "utf8"); console.log("M4_SECRET_FLOW_COMPLETE");

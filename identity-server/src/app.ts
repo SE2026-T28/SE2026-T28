@@ -87,8 +87,10 @@ export function createApp(config: AppConfig, authenticateUser?: AuthenticateUser
     // confirmed RP logout would leave the grant (and RT) usable if the client's revocation failed.
     // Refresh tokens are still issued for offline_access, but bound to the session.
     expiresWithSession: () => true,
-    // Keep oidc-provider 9.12.2's default policy: direct AT revocation does
-    // not revoke the whole Grant. The callback runs after token.destroy().
+    // Preserve Provider 9.12.2's default return value and audit the live AT.
+    // Returning false does not skip token-model revokeByGrantId(): our adapter
+    // fences the grant and deletes its artifacts, including Grant and its RTs.
+    // The callback runs after token.destroy(); reauthorization needs a new Grant.
     revokeGrantPolicy(ctx) {
       if (ctx.oidc.route === "revocation" && ctx.oidc.entities.AccessToken) {
         oidcAudit?.directAccessTokenRevocation(ctx);
