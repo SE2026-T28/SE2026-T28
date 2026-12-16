@@ -124,10 +124,10 @@ async function run() {
   const email = context.fixtures.email();
   const password = `M3-browser-${randomBytes(12).toString('hex')}`;
   let user;
-  // An HTTP 200 on :5173 would not prove it is the Vite started below (a stale dev server could answer),
+  // An HTTP 200 on clientPort would not prove it is the Vite started below (a stale server could answer),
   // so refuse to start when the port is taken and later require our own child to be alive.
   if (await portInUse(clientPort)) {
-    throw new Error('M3 browser E2E environment conflict: port 5173 is already in use by another process. Stop that process yourself (for example a running `npm run dev` in client-demo) and rerun; this script does not stop processes it did not start.');
+    throw new Error(`M3 browser E2E environment conflict: port ${clientPort} is already in use by another process. Stop that process yourself (for example a running npm run dev in client-demo) and rerun; this script does not stop processes it did not start.`);
   }
   vite = spawn(process.execPath, [join(clientRoot, 'node_modules/vite/bin/vite.js'), '--host', 'localhost', '--port', String(clientPort), '--strictPort'], {
     cwd: clientRoot, stdio: 'ignore', env: {
@@ -144,7 +144,7 @@ async function run() {
   vite.once('exit', (code, signal) => { viteExit = `code=${code};signal=${signal ?? 'none'}`; });
   // waitUntil swallows errors thrown by its check, so a dead child ends the wait and is reported after it.
   await waitUntil(async () => Boolean(viteExit) || (await fetch(clientOrigin)).status === 200, 'React Vite server');
-  if (viteExit) throw new Error(`M3 browser E2E environment failure: the Vite child exited (${viteExit}) before it was confirmed ready; any HTTP answer on :5173 came from another process (port conflict).`);
+  if (viteExit) throw new Error(`M3 browser E2E environment failure: the Vite child exited (${viteExit}) before it was confirmed ready; any HTTP answer on :${clientPort} came from another process (port conflict).`);
   const tab = await startBrowser();
   const evidenceDir = process.env.M3_EVIDENCE_DIR;
   if (evidenceDir) await mkdir(evidenceDir, { recursive: true });
@@ -330,10 +330,14 @@ async function run() {
   // Only fixed labels, origins and paths are recorded, never page text, query strings or tokens.
   const providerErrors = new Set();
   const history = { stops: 0, providerStops: 0, clientStops: 0, paths: new Set() };
-  async function assertSafeHere(label) {
-    const here = await waitUntil(() => tab.evaluate(`document.readyState === 'complete' && ({
-      origin: location.origin, path: location.pathname, text: document.body?.innerText ?? '' })`), `${label}: page settled`, 45000);
-    if (await hasProtectedData()) throw new Error(`${label}: protected data rendered`);
+  async function assertSafeHere(label, expectedOrigin) {
+    // Capture origin and safety in one document snapshot: a Provider history page may redirect
+    // back to React between two CDP calls. A React snapshot must never count as a Provider visit.
+    const here = await waitUntil(() => tab.evaluate(`document.readyState === 'complete'
+      ${expectedOrigin ? `&& location.origin === ${JSON.stringify(expectedOrigin)}` : ''} && ({
+      origin: location.origin, path: location.pathname, text: document.body?.innerText ?? '',
+      protectedData: Boolean(document.querySelector('[data-testid=api-sub]')) })`), `${label}: page settled`, 45000);
+    if (here.protectedData || await hasProtectedData()) throw new Error(`${label}: protected data rendered`);
     if (here.origin === clientOrigin && await storedTokens()) throw new Error(`${label}: tokens restored`);
     if (here.origin !== clientOrigin) {
       // Classify Provider error pages by a fixed kind; the page text itself is never printed.
@@ -361,18 +365,45 @@ async function run() {
       await assertSafeHere(`${label} #${index + 1} ${step}`);
     }
   }
-  // Back to the first /interaction/:uid entry of the latest login (password form after a full logout,
-  // consent when the Provider session was kept), then Forward to the end.
+  // Walk the captured pre-login/logout range, including its existing Provider entries,
+  // then return to the logged-out app. Enhanced forms no longer retain credential POST entries.
   async function walkWholeLogin(label) {
     const { currentIndex, entries } = await navigationHistory();
     const i = loginHistoryStart;
-    const backSteps = currentIndex - i;
+    const providerStopsBefore = history.providerStops;
+    const providerEntries = entries.slice(i, currentIndex + 1).filter(entry => {
+      const url = new URL(entry.url);
+      return url.origin === context.baseUrl;
+    });
+    if (!providerEntries.length) throw new Error(`${label}: login/logout history has no Provider entry`);
+    // Script-driven history traversal may skip entries without user activation. Also select each
+    // existing Provider entry through Chrome's own history API, as in the browser history menu.
+    // Do not create an entry or let the forced old-URL control below satisfy this assertion.
+    for (const entry of providerEntries) {
+      await tab.command('Page.navigateToHistoryEntry', { entryId: entry.id });
+      await waitUntil(async () => {
+        const state = await navigationHistory();
+        return state.entries[state.currentIndex]?.id === entry.id;
+      }, `${label}: Chrome selected Provider history entry`);
+      const here = await assertSafeHere(`${label}: Chrome Provider history`, context.baseUrl);
+      if (here.origin !== context.baseUrl) throw new Error(`${label}: Provider history entry did not reach the Provider`);
+    }
+    await tab.command('Page.navigateToHistoryEntry', { entryId: entries[currentIndex].id });
+    await waitUntil(async () => {
+      const state = await navigationHistory();
+      return state.entries[state.currentIndex]?.id === entries[currentIndex].id;
+    }, `${label}: Chrome returned to logout history entry`);
+    await assertSafeHere(`${label}: Chrome history return`, clientOrigin);
+    const backSteps = (await historyIndex()) - i;
     // Enhanced forms replace the interaction GET instead of retaining POST documents. Walk the
     // entire captured login range, and separately force the exact old interaction URL below.
     if (backSteps < 1 || !entries[i]) throw new Error(`${label}: login history did not move`);
     await walkHistory(Array(backSteps).fill('back'), `${label} back`);
     if ((await historyIndex()) !== i) throw new Error(`${label}: did not reach the pre-login entry`);
     await walkHistory(Array(backSteps).fill('forward'), `${label} forward`);
+    // Check the actual history walk before the separate forced old-URL recovery control below.
+    if (history.providerStops <= providerStopsBefore) throw new Error(`${label}: history walk never visited the Provider`);
+    console.log(`Browser history coverage ${label}: capturedProviderEntries=${providerEntries.length}; visitedProviderDuringHistory=true`);
     if (!lastInteractionUrl) throw new Error('Missing real interaction URL control');
     await tab.command('Page.navigate', { url: lastInteractionUrl });
     await waitUntil(() => tab.evaluate("document.body?.innerText.includes('Phiên đăng nhập đã kết thúc')"), 'completed interaction recovery');

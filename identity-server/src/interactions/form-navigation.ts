@@ -13,12 +13,40 @@ export const interactionScript = String.raw`
     if (event.submitter && event.submitter.name) data.set(event.submitter.name, event.submitter.value);
     form.querySelectorAll('input[type=password],input[name=code]').forEach(input => input.value = '');
     form.querySelectorAll('button').forEach(button => button.disabled = true);
+    const failure = message => {
+      const panel = document.createElement('section');
+      panel.setAttribute('role', 'alert');
+      const text = document.createElement('p');
+      text.textContent = message;
+      const recovery = document.createElement('a');
+      recovery.href = location.pathname.replace(/\/(login|mfa|consent)$/, '');
+      recovery.textContent = 'Tải lại biểu mẫu (không gửi lại dữ liệu)';
+      panel.append(text, recovery);
+      form.replaceWith(panel);
+    };
     try {
       const response = await fetch(form.action, { method: 'POST', credentials: 'same-origin',
         headers: { 'X-APP04-Form': '1', 'Content-Type': 'application/x-www-form-urlencoded' }, body: data });
       form.querySelectorAll('input[type=password],input[name=code]').forEach(input => input.value = '');
+      if (response.status >= 500) {
+        failure('Máy chủ chưa thể xử lý yêu cầu. Không gửi lại dữ liệu; hãy tải lại biểu mẫu trước khi thử lại.');
+        return;
+      }
+      if (response.status === 403) {
+        failure('Yêu cầu không vượt qua kiểm tra bảo mật. Hãy tải lại biểu mẫu trước khi thử lại.');
+        return;
+      }
+      if (response.status === 409) {
+        failure('Yêu cầu trước đang được xử lý. Không gửi lại dữ liệu; hãy tải lại biểu mẫu trước khi thử lại.');
+        return;
+      }
       if (response.headers.get('content-type')?.includes('application/json')) {
+        if (!response.ok) {
+          failure('Yêu cầu không hợp lệ. Hãy tải lại biểu mẫu trước khi thử lại.');
+          return;
+        }
         const result = await response.json();
+        if (typeof result.redirect !== 'string' || !result.redirect) throw new Error('Invalid navigation');
         const target = new URL(result.redirect, location.origin);
         if (target.origin !== location.origin || !target.pathname.startsWith('/auth/')) throw new Error('Invalid navigation');
         location.replace(target.href);
@@ -26,13 +54,16 @@ export const interactionScript = String.raw`
       }
       const html = new DOMParser().parseFromString(await response.text(), 'text/html');
       const main = html.querySelector('main');
-      if (!main) throw new Error('Invalid page');
+      if (!main) {
+        failure('Yêu cầu không hợp lệ. Hãy tải lại biểu mẫu trước khi thử lại.');
+        return;
+      }
       document.querySelector('main').replaceWith(document.importNode(main, true));
       // The address remains a credential-free GET interaction, even while MFA is displayed.
       history.replaceState(null, '', form.action.replace(/\/(login|mfa|consent)$/, ''));
     } catch {
-      // Do not retry a POST: it may already have completed. Start a fresh OIDC flow instead.
-      location.replace('/interaction/expired');
+      // The POST may have completed. Never retry it or infer that the interaction expired.
+      failure('Không thể xác nhận kết quả do lỗi kết nối hoặc phản hồi không hợp lệ. Không gửi lại dữ liệu; hãy tải lại biểu mẫu trước khi thử lại.');
     } finally { pending = false; }
   });
 })();

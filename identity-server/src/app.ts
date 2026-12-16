@@ -179,6 +179,15 @@ export function createApp(config: AppConfig, authenticateUser?: AuthenticateUser
       });
     }
 
+    if (candidate?.status === 400) {
+      return res.status(400).json({
+        error: {
+          code: "BAD_REQUEST",
+          message: "Yêu cầu không hợp lệ.",
+        },
+      });
+    }
+
     // Error messages from dependencies may contain credentials or request data.
     console.error("Unhandled request error");
 

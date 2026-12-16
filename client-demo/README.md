@@ -2,10 +2,10 @@
 
 ## Browser acceptance demo
 
-1. Cài và chạy PostgreSQL/Identity Server theo README backend; chạy React bằng `npm ci`, sao chép `.env.example` thành `.env`, `npm run dev`. Mặc định backend3000, frontend5173.
-2. Chọn **Đăng ký** cạnh Login. Trình duyệt đến trang Identity Server, nhập email/password8–128 và xác nhận. Sau thông báo thành công, quay lại ứng dụng và Login; không cần PowerShell/API thủ công.
+1. Cài và chạy PostgreSQL/Identity Server theo README backend; chạy React bằng `npm ci`, sao chép `.env.example` thành `.env`, `npm run dev`. Mặc định backend 3000, frontend 5173.
+2. Chọn **Đăng ký** cạnh Login. Trình duyệt đến trang Identity Server, nhập email/password 8–128 và xác nhận. Sau thông báo thành công, quay lại ứng dụng và Login; không cần PowerShell/API thủ công.
 3. Hoàn tất password → MFA mock → **Đồng ý** cấp quyền (Consent) → callback → dashboard. API sub phải khớp sub của phiên. Mock code chỉ bật ở môi trường demo rõ ràng, không chụp mã vào evidence.
-4. Refresh: DevTools → Application → Session storage của frontend → mục `oidc.user:…`, sửa **chỉ** `expires_at` về `1`, rồi reload khi ID Token vẫn còn hạn. Không xóa access_token và không sao chép JSON chứa token. Network phải có POST/token200, API tiếp tục hoạt động. Nếu DevTools chỉ cho xem JSON, Console có thể dùng đoạn sau (không in token):
+4. Refresh: DevTools → Application → Session storage của frontend → mục `oidc.user:…`, sửa **chỉ** `expires_at` về `1`, rồi reload khi ID Token vẫn còn hạn. Không xóa access_token và không sao chép JSON chứa token. Network phải có `POST /token` HTTP 200, API tiếp tục hoạt động. Nếu DevTools chỉ cho xem JSON, Console có thể dùng đoạn sau (không in token):
 
 ```javascript
 {
