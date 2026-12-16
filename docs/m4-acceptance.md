@@ -1,4 +1,79 @@
-# M4 Security Acceptance — approved demo decisions, pending integration
+# M4 Security Acceptance — final integrated MVP/demo candidate
+
+## Current integrated-main acceptance candidate
+
+Baseline tích hợp: **bea92b321751217fd5d8dd2987adb0883a645d54**; cây mã trùng hoàn toàn HEAD PR #44 **bf72b6bbfb39808174cd32135be334088a0220d1**. PR #40 MERGED tại a6d37929d6f42844b1a8b7cacf0e59f68cca12e1; PR #44 MERGED tại baseline này. [CI push main 49832348561](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49832348561) **SUCCESS 5/5**, backend **297/297 mỗi timezone UTC và Asia/Bangkok**, frontend **189/189**. Đây là evidence main đã đọc từ GitHub, không phải lượt regression local mới của bản sửa tài liệu.
+
+[Issue #26](https://github.com/SE2026-T28/SE2026-T28/issues/26#issuecomment-7776741412) **CLOSED, 4/4 trong MVP/demo**; [Issue #36](https://github.com/SE2026-T28/SE2026-T28/issues/36#issuecomment-7777521024) **CLOSED, 6/6 demo nghiệp vụ**. **Issue #25 vẫn OPEN**: [Phương đã xác nhận Protected API](https://github.com/SE2026-T28/SE2026-T28/issues/25#issuecomment-7776722624); quyết định hoàn tất/đóng của owner/phần phụ thuộc còn riêng, không suy ra đã đóng. **Issue #37 vẫn OPEN**; bản hồ sơ này là candidate local chờ review, không phải quyết định đóng Issue.
+
+Giữ **46 nhóm = 41 PASS / 5 PARTIAL**, **50 mục = 44 PASS / 6 PARTIAL**, **20 threats**. PARTIAL groups: S3-22, M4-41, M4-42, M4-45, M4-46. PARTIAL checklist: SC-14, SC-17, SC-40, SC-41, SC-43, SC-50. Mọi ID/yêu cầu và trạng thái kỹ thuật giữ nguyên; risk acceptance hoặc Issue CLOSED không biến PARTIAL thành PASS.
+
+Chrome E2E là **evidence local kế thừa tại c3d955950a4a51ff99c21653d66a84448651d2ac**, Windows / Node 24.22.0 / PostgreSQL 17.11 native / Chrome 158.0.8127.108: 27 history stops, gồm 6 Provider mỗi lượt UTC và Asia/Bangkok. Git trees production source, frontend, scripts và test helper trùng main; không gọi đây là Chrome chạy mới trên main hoặc trong CI. Chrome history API chọn entry Provider có sẵn, kết hợp atomic origin/document/data snapshot và JS traversal; review của Châu Anh tại bf72b6b còn nit không chặn về tên log/comment: visitedProviderDuringHistory không chỉ chứng minh riêng vòng JS back/forward. Không suy rộng sang mọi history/engine/console/negative-browser case.
+
+Xác nhận trưởng nhóm ở [#36](https://github.com/SE2026-T28/SE2026-T28/issues/36#issuecomment-7777521024) kết hợp demo Phương trực tiếp tại 57c4da325da69fc9890331a57d17441b40a7314c, có Codex chuẩn bị/hướng dẫn, với việc Phương kiểm tra website cải tiến và xác nhận tài liệu đủ cho demo nghiệp vụ. MANUAL-DEMO.md và DEMO-RESULT.md vẫn ghi browser/version thủ công chưa chốt, một số reload/Forward/logout/callback subchecks PARTIAL hoặc NOT RUN và lỗi UX cũ; không xóa/đổi các kết quả này. **Không có bằng chứng một lượt cài đặt hoàn toàn mới, không trợ giúp, chỉ theo README trên main**: M4-45/SC-50 giữ PARTIAL dù AC5 của #36 được lead chấp nhận trong phạm vi nghiệp vụ.
+
+## Current Issue37 acceptance criteria
+
+Yêu cầu gốc được đọc trực tiếp từ Issue #37 (7 ô vẫn chưa tick). PASS dưới đây có qualifier, không phải blanket final sign-off. Không dùng việc PR đã merge hoặc CI xanh thay quyết định cho AC01/AC05/AC07.
+
+| ID | Yêu cầu gốc Issue #37 | Trạng thái | Evidence và SHA/run | Phần còn thiếu | Đề xuất trong MVP/demo |
+| --- | --- | --- | --- | --- | --- |
+| AC01 | Các ca kiểm thử bảo mật bắt buộc đều PASS. | PARTIAL | Main CI bea92b321751217fd5d8dd2987adb0883a645d54, run 49832348561: 297/297 ×2; inherited Chrome c3d955950a4a51ff99c21653d66a84448651d2ac; [E-MAIN-49832348561](m4-security-evidence.md#e-main-49832348561). | Các ca thực chạy PASS nhưng 5 nhóm còn subchecks/assurance gap; không tuyên bố blanket mandatory PASS. Lead chốt mapping phạm vi bắt buộc của demo và giới hạn đã nêu, không thêm tiêu chí production. | Đề xuất nghiệm thu có giới hạn sau xác nhận phạm vi; không nâng các PARTIAL. |
+| AC02 | CI, secret scanning và dependency audit đạt yêu cầu. | PASS (baseline main) | Run 49832348561 tại bea92b321751217fd5d8dd2987adb0883a645d54: 5/5, tracked-env/history/source SUCCESS, npm ci/build/high-audit SUCCESS và audit 0 vulnerabilities. | CI cho commit tài liệu mới NOT RUN; local docs/env/scanner checks ghi riêng, không gán CI baseline cho revision tài liệu. | Đủ evidence cho baseline; publication/CI tài liệu chỉ sau ủy quyền. |
+| AC03 | Threat Model xác định tài sản, trust boundaries, mối đe dọa và biện pháp giảm thiểu. | PASS (document/inventory) | [Threat Model](threat-model.md): assets, Mermaid/boundaries, STRIDE 20 ID, mitigations/source/tests; bea92b321751217fd5d8dd2987adb0883a645d54 source inspection. | Qualitative ratings không phải exploit probability; old observations có nhãn lịch sử; hạn chế/risk decisions giữ riêng. | Đủ hồ sơ trong MVP/demo; không production sign-off. |
+| AC04 | Security Review Checklist được hoàn thiện và đối chiếu với hệ thống thực tế. | PASS (reconciliation) | [Checklist](security-checklist.md): 50 ID, 44 PASS/6 PARTIAL; source/test/CI mapping E-MAIN; row audit ngoài repo. | Inventory complete không nghĩa mọi control PASS; 6 PARTIAL còn nguyên. | Đủ đối chiếu/checklist, không tự đổi trạng thái kỹ thuật. |
+| AC05 | Các rủi ro còn lại được ghi nhận, phân loại và có kết luận xử lý. | PARTIAL | Registry dưới đây, [lead decisions](#lead-approved-demo-decisions), [registration approval](#pr44-registration-resource-exhaustion-decision), reviews/Issue decisions đúng SHA. | Các risk đã duyệt giữ nguyên; retained limits chưa thấy disposition cụ thể ở mục quyết định còn thiếu không được tự chấp nhận. | Lead xác nhận registry cuối/boundary cho mục còn chưa kết luận; không xin lại quyết định đã chốt. |
+| AC06 | Evidence phân biệt rõ PASS, FAIL, SKIP và NOT RUN, gắn với commit cụ thể. | PASS (evidence ledger) | [E-MAIN-49832348561](m4-security-evidence.md#e-main-49832348561): main CI, local bf72b6b, inherited c3d9559, assisted manual 57c4da3, old ledger/FAIL/SKIP/NOT RUN tách riêng. | Không relabel ad-hoc f5ca06d/FINAL-S thành chạy mới trên main; DOC-01 generated boundary giữ nguyên. | Đủ provenance trong phạm vi tài liệu, không bịa lượt test mới. |
+| AC07 | Hoàn thành báo cáo nghiệm thu và checklist bàn giao M4. | PARTIAL (prepared; sign-off pending) | Báo cáo này, [handover candidate](#current-handover-checklist) và artifacts REPORT/ISSUE37-ACCEPTANCE/HANDOVER/RISK-DECISIONS. | Hồ sơ local đã chuẩn bị; lead review, publication/merge tài liệu nếu được duyệt và quyết định nghiệm thu cuối chưa diễn ra. | Review candidate này rồi chốt bàn giao/Issue #37 riêng; chưa đánh dấu các bước chưa làm hoàn thành. |
+
+## Current findings and risk disposition
+
+LOG-01, historical single-process MFA F-01 và DIRECT-AT-DOC đã được xử lý/merge trong scope đã kiểm chứng; không còn gate “chưa merge PR40/44”. Châu Anh, Quang, Nam đã approve #44 tại bf72b6b; PR40 owner approval/test correction và các SHA lịch sử giữ nguyên. Nit naming của Chrome history log/comment được ghi là non-blocking documentation accuracy limit, không tự sửa source hoặc gọi đó là unresolved security bypass.
+
+| Quyết định | Trạng thái giữ nguyên | Evidence / giới hạn / follow-up |
+| --- | --- | --- |
+| REFRESH-F02 | OPEN — TEST ASSUMPTION CORRECTED; HISTORICAL FAILURE CAUSE UNCONFIRMED | Quang review bed94fc xác nhận hai lịch fresh/consumed; lead chấp nhận sửa regression, không khôi phục được trace failure lịch sử; CI main rerun tests, không RESOLVED |
+| RA-01 | RESOLVED | Manual DBA DELETE occurred_at <= cutoff khi đủ 30 ngày; no UPDATE/no scheduler; RET-03 khớp mô phỏng đã có, không rerun |
+| RA-02 | DEMO RISK ACCEPTED | DB role enforcement vẫn NOT VERIFIED; trước production phải enforcement/allow-deny thật; M4-46/SC-40 PARTIAL |
+| Audit | Best-effort/fail-open theo chính sách đã thống nhất | Producer faults/healthy controls có scope/SHA riêng; không durable queue, exactly-once hay crash-delivery guarantee |
+| Mock MFA / development signing keys / local HTTP | Accepted chỉ cho demo | Không independent production MFA, production key management hoặc HTTPS deployment approval |
+| Registration resource exhaustion | DEMO RISK ACCEPTED, chưa mitigated | Public valid/duplicate requests vẫn hash trước insert, chưa limiter/load proof; policy/admission/concurrency/IP trust/resource budget và regression follow-up trước production; không tạo Issue trong lượt này |
+| Browser/CSP | Coverage boundary đã được giữ | Chrome/unit/HTTP paths đã nêu; không exhaustive negative/cross-engine/console; M4-41/42, SC-43 PARTIAL |
+| Absolute RT lifetime / tombstone growth | Giới hạn vận hành đã ghi nhận | Không absolute lifetime/safe tombstone cleanup TTL được triển khai hoặc production rollout; không đổi token policy |
+
+
+## Current decisions still requiring the lead
+
+Các giới hạn còn ghi trong STRIDE register nhưng chưa tìm thấy quyết định chấp nhận cụ thể trong nguồn đã đọc được tách để lead xác định phạm vi, **không tự ghi DEMO RISK ACCEPTED**: tagged GitHub Actions/supply-chain (TM-18); MFA pepper independence chỉ ở mức vận hành (SC-41/TM-19); deployment trust/backup/old-data provenance, process-local claim/counter restart và untested native/OS logging boundaries. Đây là retained limits/trust assumptions, không phải phát hiện exploit mới hoặc yêu cầu tự triển khai multi-process, durable audit, RBAC, production MFA hay multi-browser trong demo. Contract local-only/abandoned Provider logout và sessionStorage script-readable vẫn được ghi rõ, không được diễn giải thành universal token invalidation/XSS immunity. Lead cần xác nhận cách xử lý các mục chưa có kết luận riêng trong registry cuối hoặc giới hạn chúng vào follow-up ngoài demo; không yêu cầu owner lặp lại các quyết định đã phê duyệt.
+
+**Đề xuất: KEEP Issue #37 OPEN tại thời điểm bàn giao local.** Có cơ sở nghiệm thu demo có giới hạn, nhưng chưa đủ để khẳng định toàn bộ 7 AC PASS: AC01, AC05 và AC07 còn các điều kiện nêu rõ. Lead có thể chốt phạm vi MVP/demo và handover sau review, không cần triển khai lại chức năng đã hoàn tất. Không đổi #26/#36 đã CLOSED, không mặc định #25 CLOSED và không tuyên bố production-ready.
+
+## Current handover checklist
+
+- [x] Baseline main bea92b321751217fd5d8dd2987adb0883a645d54 được fetch/xác minh; PR #40/#44 MERGED, HEAD #44 và main tree-identical.
+- [x] Main push CI đúng SHA SUCCESS 5/5; logs và job steps đã đọc; backend297/297 ×2, frontend189/189, safety/migrations/schema/fixtures/headers/cleanup/audits/secrets verified.
+- [x] Source/client/scripts/helper equality xác lập evidence Chrome kế thừa c3d9559; không có lượt browser mới được bịa.
+- [x] Đọc MANUAL-DEMO/DEMO-RESULT và quyết định #36: accepted business demo, không unassisted install proof.
+- [x] #26 CLOSED 4/4, #36 CLOSED 6/6; #25 OPEN; #37 OPEN được đối chiếu trực tiếp.
+- [x] 46/50/20 ID và các trạng thái PARTIAL được bảo toàn; mọi FAIL lịch sử/DOC-01 còn nguyên.
+- [x] Bảng AC01–07, risk registry và candidate handover được chuẩn bị; không can thiệp source/test/demo/DB.
+- [ ] Lead review/approve diff tài liệu và chốt các quyết định còn thiếu ở AC01/AC05; không tự coi review hiện tại đã diễn ra.
+- [ ] Chỉ sau ủy quyền: push/mở PR tài liệu, CI trên SHA tài liệu và review/merge theo bảo vệ branch; bản local này chưa thực hiện các bước đó.
+- [ ] Lead chốt nghiệm thu M4 và xử lý #37; owner/phụ thuộc xử lý #25 riêng, không tự đóng.
+- [ ] Independent fresh-environment README replay và production follow-ups vẫn là phần chưa có evidence/ngoài approval hiện tại; không coi các tính năng production mới là bắt buộc tự triển khai trong lượt này.
+
+
+## Current verification boundary
+
+Thay đổi chỉ năm tài liệu trên branch docs/final-m4-acceptance từ bea92b321751217fd5d8dd2987adb0883a645d54. Không chạy lại backend/frontend/Chrome regression khi source/test/harness không đổi; không có RED/GREEN giả. Kiểm tra ID/status, SHA/evidence/link/Markdown/whitespace, tracked-env và local Gitleaks source/history được ghi trong artifacts bàn giao. CI main nêu trên không kiểm chứng commit tài liệu chưa xuất bản; CI cho revision tài liệu này **NOT RUN**. Không push, tạo/merge PR, đăng comment, cập nhật/đóng Issue hoặc tự nhận rủi ro mới.
+
+<details>
+<summary>Historical PR40/PR44 preparation ledger — preserved original snapshots, not current integration gates</summary>
+
+Original document title: M4 Security Acceptance — approved demo decisions, pending integration
+
+The complete original body below is retained under its named execution SHA/date. Its pending/open/not-pushed and earlier counts describe those historical snapshots; current status is the authoritative section above. No original FAIL/SKIP/NOT RUN or execution result has been deleted. Existing section anchors remain available.
+
 
 
 ## Closure handover snapshot — 2026-12-16
@@ -156,3 +231,5 @@ READY FOR PUSH, not final acceptance: matrix41PASS/5PARTIAL, checklist44PASS/6PA
 ## Historical REFRESH-F02 pre-publication handover
 
 [E-F02-testfix](m4-security-evidence.md#e-f02-testfix) separates the corrected test assumption from the still-unconfirmed original failure cause. Original winner200, sequential replay400/chain invalidation and logout assertions remain. The separate consumed-snapshot case must invalidate successor/API; no conditional200-or400 acceptance or retry-to-green. Matrix41PASS/5PARTIAL and checklist44PASS/6PARTIAL remain unchanged. New local revision CI NOT RUN; baseline7a3b5ff CI49555372644 SUCCESS is retained as history. REFRESH-F02 remains OPEN pending Quang/lead confirmation, not final acceptance.
+
+</details>
