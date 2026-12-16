@@ -41,6 +41,10 @@ Giữ **46 nhóm = 41 PASS / 5 PARTIAL**, **50 mục = 44 PASS / 6 PARTIAL**, **
 
 REFRESH-F02 stays OPEN — TEST ASSUMPTION CORRECTED; HISTORICAL FAILURE CAUSE UNCONFIRMED. RA-01 RESOLVED; RA-02 and registration resource risk DEMO RISK ACCEPTED; risk details/remaining decisions and Issue37 AC01–07 are in [current acceptance](m4-acceptance.md#current-issue37-acceptance-criteria). No automatic promotion from accepted risk or Issue36 closure.
 
+## Lead approval D-01 / D-02 — 2026-12-17
+
+Phương (trưởng nhóm) phê duyệt trong chỉ đạo ngày 2026-12-17: **D-01 / AC01 ACCEPTED trong phạm vi MVP/demo**, dựa trên evidence đã kiểm chứng, không tuyên bố mọi kiểm thử bảo mật PASS hoặc production-ready. **D-02 / AC05 APPROVED dispositions** theo [risk registry và quyết định](m4-acceptance.md#approved-d-01-and-d-02). Đây là quyết định quản trị phạm vi/rủi ro, không phải evidence kiểm thử mới hoặc enforcement đã triển khai. Matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**, **20 threat ID** giữ nguyên; M4-45/SC-50 PARTIAL; REFRESH-F02 OPEN. **AC07 vẫn chờ publication, review, merge và nghiệm thu cuối**; chưa đóng Issue #37.
+
 <details>
 <summary>Historical PR40/PR44 preparation ledger — preserved original snapshots, not current integration gates</summary>
 

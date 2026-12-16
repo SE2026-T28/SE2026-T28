@@ -12,6 +12,10 @@ Xác nhận trưởng nhóm ở [#36](https://github.com/SE2026-T28/SE2026-T28/i
 
 The original requirements and historical status/assertion cells below are retained. Current technical status is the carried status column; the new integrated-main evidence column maps actual main CI, inherited browser/ad-hoc evidence and remaining limits. Older “not merged / NOT RUN / pending” text inside historical columns/notices is not a live gate. See [E-MAIN-49832348561](m4-security-evidence.md#e-main-49832348561) and [Issue37 AC01–07](m4-acceptance.md#current-issue37-acceptance-criteria); #26/#36 CLOSED do not remove technical gaps.
 
+## Lead approval D-01 / D-02 — 2026-12-17
+
+Phương (trưởng nhóm) phê duyệt trong chỉ đạo ngày 2026-12-17: **D-01 / AC01 ACCEPTED trong phạm vi MVP/demo**, dựa trên evidence đã kiểm chứng, không tuyên bố mọi kiểm thử bảo mật PASS hoặc production-ready. **D-02 / AC05 APPROVED dispositions** theo [risk registry và quyết định](m4-acceptance.md#approved-d-01-and-d-02). Đây là quyết định quản trị phạm vi/rủi ro, không phải evidence kiểm thử mới hoặc enforcement đã triển khai. Matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**, **20 threat ID** giữ nguyên; M4-45/SC-50 PARTIAL; REFRESH-F02 OPEN. **AC07 vẫn chờ publication, review, merge và nghiệm thu cuối**; chưa đóng Issue #37.
+
 <details>
 <summary>Historical preparation notices — retained under their named snapshots</summary>
 

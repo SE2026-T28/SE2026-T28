@@ -8,9 +8,13 @@ Giữ **46 nhóm = 41 PASS / 5 PARTIAL**, **50 mục = 44 PASS / 6 PARTIAL**, **
 
 [Issue #26](https://github.com/SE2026-T28/SE2026-T28/issues/26#issuecomment-7776741412) **CLOSED, 4/4 trong MVP/demo**; [Issue #36](https://github.com/SE2026-T28/SE2026-T28/issues/36#issuecomment-7777521024) **CLOSED, 6/6 demo nghiệp vụ**. **Issue #25 vẫn OPEN**: [Phương đã xác nhận Protected API](https://github.com/SE2026-T28/SE2026-T28/issues/25#issuecomment-7776722624); quyết định hoàn tất/đóng của owner/phần phụ thuộc còn riêng, không suy ra đã đóng. **Issue #37 vẫn OPEN**; bản hồ sơ này là candidate local chờ review, không phải quyết định đóng Issue.
 
-The existing architecture/assets/trust boundaries and20 STRIDE entries are retained. Stage-1 observation and final-candidate cells are now explicitly historical; the added current-main column supersedes stale missing-guard/raw-exception/unmerged-website statements without deleting that history. Source inspection confirms processingMfaUids/finally and fixed lifecycle diagnostics on main. No new rating, risk approval, production policy or threat ID is introduced.
+The existing architecture/assets/trust boundaries and20 STRIDE entries are retained. Stage-1 observation and final-candidate cells are now explicitly historical; the added current-main column supersedes stale missing-guard/raw-exception/unmerged-website statements without deleting that history. Source inspection confirms processingMfaUids/finally and fixed lifecycle diagnostics on main. No new rating, production policy or threat ID is introduced. D-01/D-02 lead-approved demo dispositions are recorded below; they do not establish additional technical assurance.
 
 Current lead decisions and unresolved-scope inventory: [acceptance registry](m4-acceptance.md#current-findings-and-risk-disposition), [remaining decisions](m4-acceptance.md#current-decisions-still-requiring-the-lead). [E-MAIN-49832348561](m4-security-evidence.md#e-main-49832348561) separates main CI, inherited c3 Chrome, assisted manual evidence and historic fault probes. Issue36 business acceptance does not complete M4-45/SC-50 or every Browser/CSP subcheck.
+
+## Lead approval D-01 / D-02 — 2026-12-17
+
+Phương (trưởng nhóm) phê duyệt trong chỉ đạo ngày 2026-12-17: **D-01 / AC01 ACCEPTED trong phạm vi MVP/demo**, dựa trên evidence đã kiểm chứng, không tuyên bố mọi kiểm thử bảo mật PASS hoặc production-ready. **D-02 / AC05 APPROVED dispositions** theo [risk registry và quyết định](m4-acceptance.md#approved-d-01-and-d-02). Đây là quyết định quản trị phạm vi/rủi ro, không phải evidence kiểm thử mới hoặc enforcement đã triển khai. Matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**, **20 threat ID** giữ nguyên; M4-45/SC-50 PARTIAL; REFRESH-F02 OPEN. **AC07 vẫn chờ publication, review, merge và nghiệm thu cuối**; chưa đóng Issue #37.
 
 <details>
 <summary>Historical preparation notices — retained under their named snapshots</summary>
