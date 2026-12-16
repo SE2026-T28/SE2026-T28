@@ -1,12 +1,23 @@
 # M4 Security Baseline Evidence — Stage 1
 
-> **REFRESH-F02 test-assumption correction — 2026-12-15:** [scope and local verification](m4-security-evidence.md#e-f02-testfix). Fresh-snapshot and consumed-replay cases are separated under the existing contract; REFRESH-F02 remains **OPEN** for Quang/lead confirmation and the untraced historical failure. Baseline7a3b5ff [CI49555372644](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49555372644) is **SUCCESS5/5**, backend268/268 per timezone; that is historical CI, not CI of this local test revision. New revision CI **NOT RUN**; no new residual-risk acceptance or M4/README sign-off.
+
+## Closure handover snapshot — 2026-12-16
+
+At this pre-publication handover, published PR #40 revision: **bed94fc163393c0f49566e31929d9248eaab047d**; [CI49590169925](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49590169925) **SUCCESS 5/5**, backend **269/269 per timezone**, candidate history/source secret scans PASS. PR is OPEN / Ready for review, APPROVED and MERGEABLE/CLEAN at verification. [Quang approved this revision](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6355791561); Nam/Châu Anh approvals remain valid at 7a3b5ff, not all three at bed94fc. The new document-only update has no GitHub CI result at preparation (**NOT RUN**). Future publication/checks must be identified by their own revision; this dated snapshot is not a live CI-status feed.
+
+Phương approved the [demo decisions](m4-acceptance.md#lead-approved-demo-decisions) in the task instruction on 2026-12-16. REFRESH-F02 stays **OPEN — TEST ASSUMPTION CORRECTED; HISTORICAL FAILURE CAUSE UNCONFIRMED**; owner review and lead confirmation of the test correction are complete, not a root-cause resolution. Matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**, and all 20 threats are retained. Approval of demo limits does not promote technical PARTIAL rows.
+
+DEMO-01/02 are implemented at **bfb2ada92a3e5d66238cff35dfa3b2874677cf7c** on the separate local branch feat/final-demo-improvements, based on main 57c4da3. The lead confirms checking that website; its implementation still awaits review/integration. Its local 272/272 backend runs,189 frontend cases and Chrome evidence are **not evidence on main or PR #40**. See [the scoped ledger](m4-security-evidence.md#e-close-approved-demo-boundary). No final M3/M4 acceptance or Issue closure is declared.
+
+The earlier dated notices below are historical preparation records. Their “new revision CI NOT RUN” and pending-owner wording belong to their named earlier snapshots, not a reversal of verified CI/review atbed94fc or the lead decisions above.
+
+> **Historical REFRESH-F02 preparation — 2026-12-15, before publication at bed94fc:** [scope and local verification](m4-security-evidence.md#e-f02-testfix). Fresh-snapshot and consumed-replay cases are separated under the existing contract; REFRESH-F02 remains **OPEN** for Quang/lead confirmation and the untraced historical failure. Baseline7a3b5ff [CI49555372644](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49555372644) is **SUCCESS5/5**, backend268/268 per timezone; that is historical CI, not CI of this local test revision. New revision CI **NOT RUN**; no new residual-risk acceptance or M4/README sign-off.
 
 > **Historical E-GL approved follow-up — 2026-12-15:** [approved exception and verification](m4-security-evidence.md#e-gl-approved). Exactly one historical public-SHA fingerprint is approved and applied. Local v8.30.1 full-ref history/source scans PASS; independent synthetic controls remain detected. New revision CI is NOT RUN. Earlier FAIL/PASS/NOT RUN statements below retain their named historical snapshot. Current matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**. REFRESH-F02 remains OPEN; no final M4 or README-replay acceptance.
 
-> **Review synchronization — 2026-12-15:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. Historical preparation record (2026-12-15, correction c7a4ecf): the comment/docs correction was local and had no CI run at that time. This is not a live publication or CI-status statement; every subsequent run must be attributed to its own SHA.
+> **Historical review synchronization — 2026-12-15, candidate6c5e24a:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. Historical preparation record (2026-12-15, correction c7a4ecf): the comment/docs correction was local and had no CI run at that time. This is not a live publication or CI-status statement; every subsequent run must be attributed to its own SHA.
 
-> **Current candidate / hồ sơ hiện tại:** source kiểm thử `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85` (LOG-01 đã tích hợp; main `57c4da3`). Xem [nghiệm thu và quyết định còn chờ](m4-acceptance.md). Phần gốc bên dưới là **lịch sử** tại các SHA được ghi, không phải trạng thái hiện tại của PR/findings. Cột/section **Final candidate** bổ sung và supersede đánh giá hiện hành, không thay kết quả đã chạy. Chưa có phê duyệt nghiệm thu M4.
+> **Historical candidate navigation at f5ca06d/6c5e24a:** source kiểm thử `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85` (LOG-01 đã tích hợp; main `57c4da3`). Xem [nghiệm thu và quyết định còn chờ](m4-acceptance.md). Phần gốc bên dưới là **lịch sử** tại các SHA được ghi, không phải trạng thái hiện tại của PR/findings. Cột/section **Final candidate** bổ sung và supersede đánh giá hiện hành, không thay kết quả đã chạy. Chưa có phê duyệt nghiệm thu M4.
 
 Owner: Phương (mphuong1702), Issue #37. Date: 2026-12-10, Asia/Saigon. **Baseline evidence only; not final M4 acceptance.** [Threat model](threat-model.md) · [50-item checklist](security-checklist.md) · [46-group matrix](m4-security-test-matrix.md).
 
@@ -269,7 +280,7 @@ Historical pre-commit stage 1 deliverable record (unchanged): Final deliverable 
 
 ## Final integrated candidate evidence (FINAL)
 
-Local source/test SHA **`f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`**; branch feat/m4-security-acceptance. Main57c4da3 already merged; LOG-01 source commit be49688a936d35f97c393bc13c9237b14782ba0d cherry-picked as this SHA. Published candidate **`6c5e24a7b58f9cf171a60fc7550b546c498335fb`** added acceptance documents without changing the tested application trees and subsequently passed candidate CI. At preparation of the review correction, only comments/documents changed and executable-token equivalence/build/typecheck were checked locally; that record is not a new full regression or CI run. The local executions below remain those at f5ca06d, not relabeled E-B/E-C/E-FO/E-RA. Final acceptance is **BLOCKED pending remaining decisions/review**, not by absent CI on the already verified candidate.
+Historical FINAL execution snapshot (f5ca06d/6c5e24a; later publication/decisions are in E-CLOSE). Local source/test SHA **`f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`**; branch feat/m4-security-acceptance. Main57c4da3 already merged; LOG-01 source commit be49688a936d35f97c393bc13c9237b14782ba0d cherry-picked as this SHA. Published candidate **`6c5e24a7b58f9cf171a60fc7550b546c498335fb`** added acceptance documents without changing the tested application trees and subsequently passed candidate CI. At preparation of the review correction, only comments/documents changed and executable-token equivalence/build/typecheck were checked locally; that record is not a new full regression or CI run. The local executions below remain those at f5ca06d, not relabeled E-B/E-C/E-FO/E-RA. Final acceptance is **BLOCKED pending remaining decisions/review**, not by absent CI on the already verified candidate.
 
 ### Environment and execution
 
@@ -482,6 +493,8 @@ Pre-approval final-status counts: matrix40PASS/5PARTIAL/1FAIL and checklist43PAS
 
 ### E-GL-approved
 
+Historical local pre-publication verification below was subsequently published and CI-verified at7a3b5ff/bed94fc; its NOT RUN wording is not the current PR40 CI state. The exact approval/fingerprint and test results are preserved.
+
 Lead decision, 2026-12-15: approve only the confirmed public-Git-object-ID false positive from the E-GL investigation. Implemented through the official v8.30.1 fingerprint mechanism in root `.gitleaksignore`, with exactly one active line:
 
 ```text
@@ -509,6 +522,8 @@ Commands use the official binary, `--redact=100 --report-format=json --report-pa
 Current matrix41PASS/5PARTIAL and checklist44PASS/6PARTIAL: only M4-43/SC-44 return from intermediate FAIL to PASS for verified local scanning under the approved exact exception. All46/50 rows are recounted; no other status/requirement is changed. TM-18 remains PARTIAL; new revision CI and acceptance gate remain PARTIAL/NOT RUN until authorized publication and successful SHA-specific CI. REFRESH-F02 stays OPEN, independent README replay remains unconfirmed and all existing residual-risk decisions remain unchanged. **READY FOR PUSH** is a local handover recommendation, not permission to push, merge, close Issues or declare final M4 acceptance.
 
 ### E-F02-testfix
+
+Historical local preparation below was subsequently published atbed94fc and approved by Quang/lead. Its proposed disposition is now confirmed as OPEN — TEST ASSUMPTION CORRECTED; HISTORICAL FAILURE CAUSE UNCONFIRMED; CI49590169925 SUCCESS5/5 is recorded in E-CLOSE. The old local NOT RUN/results remain historical, not rewritten.
 
 Follow-up date:2026-12-15; execution baseline `7a3b5ff390e7b3a2a7f7e25d035b295fc475d8ca` plus the local test/helper changes packaged by the handover commit. Windows, Node24.22.0/npm11.19.1, PostgreSQL17.11 native, Provider9.12.2, Prisma/adapter7.10.1. No production/configuration/adapter/token-policy change.
 
@@ -541,3 +556,41 @@ Commands: `npm.cmd --prefix identity-server run build`; from identity-server `np
 Historical [CI49555372644](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49555372644) at7a3b5ff is verified **SUCCESS5/5**, including history/source secret scans and both Docker backends268/268; this is baseline evidence, not CI for the new269-test local revision. Earlier CI49546245558 FAILURE and E-GL exception approval/history are retained. Frontend/browser are not rerun in this test-only correction.
 
 Proposed finding status for Quang/lead: **OPEN — test assumption corrected; exact historical failure cause remains unconfirmed**. The corrected contract precondition and additional replay regression do not retrospectively supply the old missing trace. Do not mark REFRESH-F02 RESOLVED, accept new residual risks or declare M4/README replay complete. Matrix41PASS/5PARTIAL, checklist44PASS/6PARTIAL and TM-10/SC-14/S3-22 PARTIAL remain unchanged. After owner review and authorized publication, new SHA-specific CI and finding disposition are separate decisions.
+
+## E-CLOSE approved demo boundary
+
+Date2026-12-16. Verification is read-only GitHub/local evidence review plus document/scanner checks, not a new application regression, browser run, migration or demo operation. Main remains57c4da3. Published PR40 at bed94fc includes LOG-01/E-SL/E-GL/E-F02-testfix and has [CI49590169925](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49590169925) SUCCESS 5/5: applications,secrets,frontend,backendUTC,backendAsia/Bangkok; both backend jobs269/269,0FAIL/0SKIP. Secrets tracked-env,full-history and current-source steps SUCCESS. This CI does not apply to the later local documentation commit.
+
+Quang's [approval6355791561](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6355791561) at bed94fc confirms the corrected fresh/consumed schedules and retained replay/chain assertions. Nam approval6353729586 and Châu Anh approval6352962722 are at 7a3b5ff and remain effective; not all three reviews targetbed94fc. PR is OPEN/Ready,APPROVED,MERGEABLE/CLEAN with zero review threads at verification. Effective ruleset requires PR/one approval/conversation resolution and blocks force pushes/deletion; no bypass is authorized.
+
+### Approved decisions and technical separation
+
+The lead's task instruction approves the [recorded demo decisions](m4-acceptance.md#lead-approved-demo-decisions). REFRESH-F02 regression accepted, OPEN for historical cause; mock MFA/development keys/local HTTP accepted for demo only; Browser/CSP limits retained; best-effort audit policy unchanged; RA-01/RA-02 reaffirmed; absent absolute RT lifetime/tombstone growth retained as operational limits without production deployment. These are governance decisions, not newly executed assertions. No historical FAIL, mandatory requirement, PARTIAL classification, retention/ACL enforcement or unknown historical trace is converted to technical PASS.
+
+### Website implementation outside main and PR40
+
+Separate local branch feat/final-demo-improvements has revision **bfb2ada92a3e5d66238cff35dfa3b2874677cf7c**, tree 63f8aa97af49d281741f9c8c62671112a5d4d652, parent main 57c4da3. The lead explicitly confirms checking the new website; no additional manual step/version/count is invented from that attestation. DEMO-01/02 are implemented but still pending review/integration, not declared delivered on main or PR40. This task does not change that branch.
+
+| Separate-branch evidence | Actual / scope | Attribution |
+| --- | --- | --- |
+| Registration UI/recovery | Identity Server signup from React; confirmation/pending/error handling; friendly expired interaction; fetch forms avoid credential POST documents | Local implementation, not PR40/main code |
+| Environment/commands | Windows,Node24.22.0,npm11.19.1,PG17.11 native,Chrome158.0.8127.108; npm ci/build; isolated native --timezone=UTC and --timezone=Asia/Bangkok with M3_BROWSER_E2E=1 and owned ports | Existing local report/logs reviewed; commands NOT rerun in this docs task |
+| Backend/frontend |272/272 per timezone; frontend189/189; targeted11/11;0FAIL/0SKIP in those suites; safety7,parallel14x2,headers2 each timezone | Different test inventory from PR40's269; not a replacement/superset claim |
+| Browser/cleanup | Real Provider/API/PostgreSQL; signup,code/PKCE,MFA,consent,profile,refresh/revoke,two logout choices;23 history/direct-route stops per run; scoped audit0/users0 and owned test instances stopped | Automation separate from lead website-check attestation; not an exact unassisted README replay on final main |
+| Scanners | Full candidate tracked-source archive PASS with commit-tree binding; branch-policy full-ref scan FAIL on known PR40 public-SHA fingerprint, external approved-fingerprint control PASS; ignored preview .env findings separately redacted | No imported exception/PR40 commit, no new broad allowlist, no CI for that local product branch |
+| Historical demo findings | Original main-assisted demo showed INVALID_JSON and cache/resubmit pages without protected-data restoration; INVALID_JSON mapping reproduced on main source; all historical observations retained | Product branch fixes are not retroactive PASS of the old main demo; no claim to erase old browser history |
+
+Sanitized values above are embedded for review; private artifact directories are not the only evidence. Local source references: final-demo-improvements-20261216/REPORT.md,results.json,test-results.csv,baseline-browser-network.json and release browser ledgers; no raw credential/URL query/UID/token is reproduced. Website verification is confirmed by the lead in the current instruction, not invented as a posted GitHub comment or final acceptance record. Review/integration and verification on final main remain required before overall acceptance.
+
+### This documentation-only verification
+
+This update changes only the five M4 documents. Source/tests/schema/migrations/dependencies/workflow/approved fingerprint are unchanged from bed94fc. No full regression, service or database operation is necessary or claimed. Required checks:
+
+- Unique row inventory and identical historical/status columns (46=41/5;50=44/6;20 threats).
+- Relative links/anchors, whitespace and scope review.
+- Gitleaks version 8.30.1: full-ref history and full clean candidate source under the existing exact fingerprint.
+- Tracked-environment-file check.
+
+Final local results and commit/tree binding are exported in the handover REPORT/full.diff/row-audit.csv; no GitHub CI is claimed for this later local update. Historical E-GL FAIL, E-FO/E-RA, DOC-01 and E-SL/E-F02 results remain unchanged.
+
+**Merge boundary:** publishedbed94fc has technical eligibility; this new local closure record still needs lead diff review, authorized publication and SHA-specific CI/rules verification before merge. Product integration/final-main verification and Issue26/37/overall M3/M4 decisions remain separate. No push, PR edit, merge or Issue action is authorized/performed by this update.

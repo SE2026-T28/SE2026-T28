@@ -1,82 +1,105 @@
-# M4 Security Acceptance — candidate for team review
+# M4 Security Acceptance — approved demo decisions, pending integration
 
-> **REFRESH-F02 test-assumption correction — 2026-12-15:** [scope and local verification](m4-security-evidence.md#e-f02-testfix). Fresh-snapshot and consumed-replay cases are separated under the existing contract; REFRESH-F02 remains **OPEN** for Quang/lead confirmation and the untraced historical failure. Baseline7a3b5ff [CI49555372644](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49555372644) is **SUCCESS5/5**, backend268/268 per timezone; that is historical CI, not CI of this local test revision. New revision CI **NOT RUN**; no new residual-risk acceptance or M4/README sign-off.
 
-> **Historical E-GL approved follow-up — 2026-12-15:** [approved exception and verification](m4-security-evidence.md#e-gl-approved). Exactly one historical public-SHA fingerprint is approved and applied. Local v8.30.1 full-ref history/source scans PASS; independent synthetic controls remain detected. New revision CI is NOT RUN. Earlier FAIL/PASS/NOT RUN statements below retain their named historical snapshot. Current matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**. REFRESH-F02 remains OPEN; no final M4 or README-replay acceptance.
+## Closure handover snapshot — 2026-12-16
 
-> **Review synchronization — 2026-12-15:** local source/test SHA `f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85`; published CI-verified candidate `6c5e24a7b58f9cf171a60fc7550b546c498335fb`, [run 49335797085](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49335797085) **SUCCESS 5/5**, candidate CI secret scanning **PASS**. Local Gitleaks **NOT RUN**. PR #40 is **OPEN / Ready for review**, not Draft. Historical preparation record (2026-12-15, correction c7a4ecf): the comment/docs correction was local and had no CI run at that time. This is not a live publication or CI-status statement; every subsequent run must be attributed to its own SHA.
+At this pre-publication handover, published PR #40 revision: **bed94fc163393c0f49566e31929d9248eaab047d**; [CI49590169925](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49590169925) **SUCCESS 5/5**, backend **269/269 per timezone**, candidate history/source secret scans PASS. PR is OPEN / Ready for review, APPROVED and MERGEABLE/CLEAN at verification. [Quang approved this revision](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6355791561); Nam/Châu Anh approvals remain valid at 7a3b5ff, not all three at bed94fc. The new document-only update has no GitHub CI result at preparation (**NOT RUN**). Future publication/checks must be identified by their own revision; this dated snapshot is not a live CI-status feed.
 
-Local source/test SHA: **f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85**. Published candidate verified by CI: **6c5e24a7b58f9cf171a60fc7550b546c498335fb**. Branch feat/m4-security-acceptance, PR #40, main57c4da3 plus LOG-01. At6c5e24a the application trees match f5ca06d; this subsequent local review revision changes comments/docs only, with executable-token equivalence checked locally. At preparation of c7a4ecf no CI was available for that correction; this is a time-bound record, not a live CI-status statement. Refs #26, Refs #37.
+Phương approved the [demo decisions](m4-acceptance.md#lead-approved-demo-decisions) in the task instruction on 2026-12-16. REFRESH-F02 stays **OPEN — TEST ASSUMPTION CORRECTED; HISTORICAL FAILURE CAUSE UNCONFIRMED**; owner review and lead confirmation of the test correction are complete, not a root-cause resolution. Matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**, and all 20 threats are retained. Approval of demo limits does not promote technical PARTIAL rows.
 
-**Deliverable: READY FOR PUSH after approved local exception/scanner verification; new revision CI NOT RUN. Final M4 acceptance: BLOCKED pending the explicit decisions/checks below.** Neither Issue is declared DONE; no new risk acceptance is inferred.
+DEMO-01/02 are implemented at **bfb2ada92a3e5d66238cff35dfa3b2874677cf7c** on the separate local branch feat/final-demo-improvements, based on main 57c4da3. The lead confirms checking that website; its implementation still awaits review/integration. Its local 272/272 backend runs,189 frontend cases and Chrome evidence are **not evidence on main or PR #40**. See [the scoped ledger](m4-security-evidence.md#e-close-approved-demo-boundary). No final M3/M4 acceptance or Issue closure is declared.
+
+The earlier dated notices below are historical preparation records. Their “new revision CI NOT RUN” and pending-owner wording belong to their named earlier snapshots, not a reversal of verified CI/review at bed94fc or the lead decisions above.
 
 ## Evidence and coverage
 
-[Evidence ledger](m4-security-evidence.md#final-integrated-candidate-evidence-final) · [46 groups](m4-security-test-matrix.md) · [50 checklist items](security-checklist.md) · [20 STRIDE threats](threat-model.md). Public sanitized results are embedded in this repository; private local logs are not the sole evidence. Candidate6c5e24a and its evidence are already published on PR #40, which is OPEN / Ready for review. Historical preparation record: the subsequent comment/docs correction and replacement body were local drafts before publication approval. Their later publication and CI status are tracked by the PR and SHA-specific run, not by this snapshot.
+[Evidence ledger](m4-security-evidence.md#e-close-approved-demo-boundary) · [46 groups](m4-security-test-matrix.md) · [50 checklist items](security-checklist.md) · [20 STRIDE threats](threat-model.md).
 
 | Set | PASS | FAIL | PARTIAL | SKIP | NOT RUN |
 | --- | --- | --- | --- | --- | --- |
 | Matrix46 | 41 | 0 | 5 | 0 | 0 |
 | Checklist50 | 44 | 0 | 6 | 0 | 0 |
 
-Composite PARTIAL rows include the remaining unverified subchecks/decisions (other engines, clean README replay, deployed roles and REFRESH-F02). Earlier candidate CI scanning PASS and local NOT RUN are historical. CI49546245558 history FAIL remains historical. Approved local full-ref history/current-source scans now PASS with independent sensitivity controls; new revision CI NOT RUN. E-SL backend268/268 per timezone and targeted3/3 remain valid local evidence. Runner counts are separate: backend266/266 per timezone, frontend188/188, supplementary11/11 and direct controls2/2; do not add overlapping safety/fixture counts as independent functional cases. Historical26PASS/12BLOCKED S3, 246/187 stage1, E-FO/E-RA and earlier failures remain labeled at their own SHAs.
+PARTIAL groups remain S3-22, M4-41, M4-42, M4-45, M4-46; items remain SC-14, SC-17, SC-40, SC-41, SC-43, SC-50. Unverified subchecks, not accepted-risk labels, determine these technical statuses. Counts of tests in different runs must not be summed as independent coverage. Historical26PASS/12BLOCKED S3, stage1 DOC-01, E-FO/E-RA, sourcef5ca06d266/266, E-SL268/268, E-F02-testfix269/269 and every recorded FAIL remain scoped to their original executions. Current published CI is the269-test bed94fc run; the later documentation-only update has no GitHub run yet.
 
 ## Findings and risk decisions
 
 | ID | Severity / scope | Current disposition | Owner / next step | Acceptance blocker? |
 | --- | --- | --- | --- | --- |
-| LOG-01 / historical logging F-02 | MEDIUM, confirmed synthetic exception disclosure | RESOLVED on candidate; four fixed diagnostics, RED5FAIL/1PASS → six GREEN cases twice | Phương; code reviewed by Châu Anh/Quang; candidate CI PASS | No remaining runtime failure in exercised paths; final re-review/sign-off pending |
-| Historical provisional MFA F-01 | Previously provisional HIGH, no bypass demonstrated | RESOLVED for missing single-process claim: processingMfaUids/finally,303/409/no503 regression PASS | Nam/Châu Anh confirm scope | No current failure; distributed guarantees not claimed |
-| PR43 timestamp consistency | Integration correctness | Current UTC/non-UTC tests PASS; per-connection UTC retained | Quang/DBA review old-data provenance before rollout | No for fresh test/demo evidence; old-data rollout requires separate decision |
-| REFRESH-F02 (PR43) | MEDIUM historical assurance/reliability | OPEN; overbroad test assumption corrected using asserted fresh snapshots; separate consumed-replay regression preserves chain invalidation. Exact historical ordering remains unconfirmed; no production/policy fix | Quang + lead confirm test correction and finding disposition | YES pending owner/lead confirmation; not automatically RESOLVED |
-| DIRECT-AT-DOC | LOW contract consistency | RESOLVED: [Quang confirmed runtime/wording](https://github.com/SE2026-T28/SE2026-T28/pull/40#pullrequestreview-6343295301); app.ts comment and integration doc corrected; historicalRT200 probe FAIL retained | Owner confirmation complete; no policy/configuration/adapter change | No remaining wording gate; not a runtime defect or risk acceptance |
-| Historical README F-03 | MEDIUM reproducibility assurance | Missing opt-in text fixed; independent fresh literal README replay NOT RUN | Quang + independent reviewer | Open evidence gate for M4 handover; harness success is not literal replay |
-| Historical generated F-04 / DOC-01 | LOW reproducibility | Current normalized generation clean; original semantic drift/build-only-after-restore evidence retained | Quang reviews history and new hashes | No new content drift observed |
-| CI / scanner | Approved exact fingerprint; baseline and new local scopes separate | Baseline7a3b5ff CI49555372644 SUCCESS5/5 including history/source. New test revision local scans recorded in E-F02-testfix | New SHA-specific CI after authorized publication; no CI claimed for local revision | Baseline scanner blocker resolved; new revision CI required |
-| RA-01 | LOW policy ambiguity | RESOLVED: DBA manual DELETE at age>=30days (<=cutoff), noUPDATE/no scheduler; six old simulations align | Lead/authorized DBA owns procedure | No new test PASS claimed |
-| RA-02 | MEDIUM enforcement assurance | DEMO RISK ACCEPTED by prior lead decision; DB enforcement NOT VERIFIED, technicalPARTIAL | Lead/DBA enforce separate roles before production | Accepted limitation for demo only; not a new acceptance or production approval |
+| LOG-01 / historical logging F-02 | MEDIUM, confirmed synthetic exception disclosure | RESOLVED on PR40 candidate in tested scope; fixed diagnostics, RED5FAIL/1PASS → six GREEN cases twice; E-SL coverage retained | Phương implementation reviewed; no reimplementation requested | No unresolved exercised-path defect; this code is not declared merged on main |
+| Historical provisional MFA F-01 | Previously provisional HIGH; no bypass demonstrated | RESOLVED for the single-process claim;303/409/no503 and expiry/lock regressions retained | Nam/Châu Anh work already integrated/reviewed | No; distributed guarantees are not claimed |
+| PR43 timestamp consistency | Integration correctness | UTC/non-UTC connection tests PASS; original timestamp-data limits retained | Quang/DBA review provenance before any old-data rollout | No for fresh demo; no blanket backfill or production-data repair approved |
+| REFRESH-F02 | MEDIUM historical assurance/reliability | OPEN — TEST ASSUMPTION CORRECTED; HISTORICAL FAILURE CAUSE UNCONFIRMED | Quang reviewedbed94fc; lead accepts corrected regression and keeps follow-up OPEN | Not an outstanding owner/lead approval gate for PR40; missing historical trace remains a technical limit |
+| DIRECT-AT-DOC | LOW wording consistency | RESOLVED by owner confirmation and comment/docs correction; historical expectedRT200 probe FAIL retained | No policy/configuration/adapter change | No remaining wording gate |
+| Historical README F-03 | MEDIUM reproducibility assurance | Missing migration opt-in fixed on main; independent main demo had assisted steps/UX errors, retained as observed | DEMO branch implements UI/recovery/docs; lead confirms checking new website | Product review/integration and final-main verification remain, not a request to redo completed owner work |
+| Historical generated F-04 / DOC-01 | LOW reproducibility | Original semantic metadata drift and post-restore-build-only limit retained; later normalized generation evidence separate | No generated change in this documentation update | No new content drift claimed or runtime execution fabricated |
+| CI / scanner | Snapshot-specific gate | Publishedbed94fc CI49590169925 SUCCESS 5/5; approved exact fingerprint and local controls retained | Obtain CI on the authorized later documentation HEAD after push | Yes for that later HEAD until checked; no old CI relabeling |
+| RA-01 | LOW policy ambiguity | RESOLVED: authorized DBA manual DELETE at age>=30days, occurred_at <= cutoff; no UPDATE/no scheduler | Prior decision reaffirmed; existing six simulations not rerun | No policy ambiguity; simulations are not operational execution proof |
+| RA-02 | MEDIUM enforcement assurance | DEMO RISK ACCEPTED by prior lead decision; real-role DB enforcement NOT VERIFIED | Enforce and verify separate roles before production | Demo boundary approved; M4-46/SC-40 remain technically PARTIAL |
+| DEMO-01 / DEMO-02 | Product UX / reproducibility | Implemented and lead website-check confirmed on separatebfb2ada branch, not main or PR40 | Review/integrate product branch; verify final main and reconcile evidence | Remaining full-product acceptance condition; not an instruction to merge it into PR40 |
 
-Mock MFA is not a real independent factor; development signing keys and production guard, best-effort audit loss/duplicates, manual retention, script-readable sessionStorage/XSS exposure, no absolute RT lifetime, unbounded tombstone retention, process-local counters/claims, Chrome-only coverage, old timestamp provenance and untested native/unhandled/OS-service logging remain explicit. These do not silently become new M3 requirements or new accepted risks. The lead must classify any unaccepted residual that affects final demo sign-off. No durable queue/exactly-once, new RBAC, retention scheduler, production MFA or multi-browser requirement is invented for M3.
+## Lead-approved demo decisions
+
+Authority: Phương's explicit task approval on 2026-12-16, not an inferred GitHub review or an invented test run. These decisions are now recorded; do not ask owners to repeat completed work. Scope is local/demo, never production readiness.
+
+| Decision | Approved disposition | Technical evidence / retained limit | Remaining action |
+| --- | --- | --- | --- |
+| REFRESH-F02 | Accept regression correction; keep OPEN for historical cause | Fresh/consumed replay cases and269/269 per timezone PASS; original failure trace not recovered | Continue tracking; no RESOLVED label or token-policy change |
+| Mock MFA / development signing keys / local HTTP | Accepted for demo only | Mock is not an independent production factor; development keys/local HTTP are not production controls | Keep production guard; no production rollout approval |
+| Browser/CSP | Retain existing coverage boundary | Chrome and cited HTTP/unit paths only; complete negative/cross-engine/console matrices unverified | M4-41/42, SC-43 remain PARTIAL; no new multi-browser M3 requirement |
+| Audit fail-open | Retain agreed best-effort/fail-open policy | Tested producer faults/controls and bounded logs PASS; loss/duplicates/crash durability are not guaranteed | Preserve policy/limits; no durable queue or exactly-once requirement added |
+| RA-01 / RA-02 | Reaffirm RESOLVED / DEMO RISK ACCEPTED | Inclusive30-day manual policy and no UPDATE; actual DB business-role enforcement unverified | Keep technical PARTIAL; enforcement before production, no automatic cleanup |
+| Absolute RT lifetime / tombstone growth | Documented operational limits, no production deployment | Rolling RT has no absolute lifetime; tombstones have no approved safe automatic TTL | No implementation/policy change here; retain operational follow-up |
+| DEMO-01 / DEMO-02 | Lead confirms checking implemented website | Localbfb2ada implementation and evidence; not main/PR40 evidence; review/integration pending | Review product branch and verify final integrated main |
+
+Other stated limits (script-readable storage/XSS, process-local counters, tagged Actions, native/unhandled logging boundaries, operational pepper separation and old-data provenance) remain visible. This approval does not silently accept unrelated risks, establish an untested control, authorize blanket timestamp repair, or approve production. No new security requirement or application feature is introduced by this documentation task.
 
 ## Issue26 acceptance criteria
 
 | AC | Evidence / assertions | Status | Remaining condition |
 | --- | --- | --- | --- |
-| AC01 Protected API | S3-12..24,34/35; live token/grant/account,audience/scope,401/403 and actual revoke→AT401 | PASS (tested scope) | Candidate CI PASS; reviewer/lead closure decision remains |
-| AC02 audit/secrets | Seven real normal producers and seven writer failures; direct-AT producer healthy/failing; DB validation/redaction; bounded process/lifecycle diagnostics | PASS (MVP tested scope) | Not a global outage/crash/native-output guarantee; retain demo policy |
-| AC03 integration | Real Provider/PostgreSQL HTTP, two actual Chrome executions at source SHA; RT expiry response fields; full backend-process restart with same DB/keys | PASS (documented scope) | Cookie jar restart is not Chrome restart; no production persistence guarantee |
-| AC04 CI/isolation/cleanup | Baseline7a3b5ff CI49555372644 SUCCESS5/5/backend268/268 and cleanup historical PASS; new test/scanner results scoped in E-F02-testfix | PARTIAL (new revision CI NOT RUN) | Obtain SHA-specific CI after authorized push; historical CI49546245558 remains FAIL; REFRESH-F02 OPEN |
+| AC01 Protected API | Token/grant/account,audience/scope,401/403; actual revoked AT401; existing S3 assertions | PASS (tested scope) | Final integrated-main evidence/closure decision, not code reimplementation |
+| AC02 audit/secrets | Seven normal producers and seven writer faults, direct-AT controls, DB/redaction/process/lifecycle scope | PASS (MVP tested scope) | Fail-open policy reaffirmed; no outage/crash/native-output universal guarantee |
+| AC03 integration | Real Provider/PostgreSQL HTTP, source-specific Chrome, expiry response and backend-process restart | PASS (documented scope) | New website evidence remains separate until reviewed/integrated; no production persistence guarantee |
+| AC04 CI/isolation/cleanup | Publishedbed94fc CI49590169925 SUCCESS 5/5,269/269 each timezone; managed cleanup; historical FAILs retained | PARTIAL (later documentation CI and final-main integration pending) | New authorized HEAD checks and post-merge verification; no fabricated CI |
 
-Proposal: KEEP OPEN pending reviewer/lead decision on remaining findings; candidate6c5e24a CI already PASS; do not close because code merged or local tests pass.
+KEEP OPEN. This task does not update or close Issue26; approval of demo boundaries is not completion of all final-main gates.
 
 ## Issue37 acceptance criteria
 
-| AC | Requirement | Status | Evidence / pending decision |
+| AC | Requirement | Status | Evidence / remaining condition |
 | --- | --- | --- | --- |
-| 1 | Required security cases pass | PARTIAL | New executions PASS; REFRESH-F02 root-cause disposition open |
-| 2 | CI,secret scan,dependency gate | PARTIAL (new revision CI NOT RUN) | E-GL-approved local all-ref/source and integrity controls PASS; CI49546245558 historical FAIL; new commit CI required |
-| 3 | Threat model/assets/boundaries/mitigations | PASS (document prepared) | 20 STRIDE rows, source/test links; reviewer approval pending |
-| 4 | Checklist reconciled with actual system | PASS (inventory complete) | 50items with current/historical columns and six explicit PARTIAL items |
-| 5 | Residual risks classified/disposed | PARTIAL | RA decisions retained; unaccepted decisions explicitly pending |
-| 6 | SHA-bound status/evidence | PASS | Tested sourceSHA, commands/method/controls, old history preserved; no fabricated CI |
-| 7 | Final acceptance/handover | PARTIAL | This checklist prepared; final team review/sign-off outstanding |
+| 1 | Required security cases pass | PARTIAL | Cited executed cases PASS; technical partial subchecks and historical REFRESH-F02 trace limit retained, with disposition approved |
+| 2 | CI,secret scan,dependency gate | PARTIAL (later documentation CI pending) | Publishedbed94fc5/5; local docs checks separately recorded; later commit needs its own run |
+| 3 | Threat model/assets/boundaries/mitigations | PASS (document prepared) | 20 threats; existing peer approvals scope retained; lead-approved boundaries added |
+| 4 | Checklist reconciled with actual system | PASS (inventory complete) | 50 items,44PASS/6PARTIAL unchanged; missing checks not promoted |
+| 5 | Residual risks classified/disposed | PARTIAL (technical/deployment limits retained) | Listed demo dispositions approved, not still awaiting the same lead decision; no production enforcement or unrelated acceptance inferred |
+| 6 | SHA-bound status/evidence | PASS | Published CI, historical tests, local website evidence and document-only verification kept distinct |
+| 7 | Final acceptance/handover | PARTIAL | PR40 later-HEAD checks, product-branch review/integration and final-main verification remain |
 
-Proposal: KEEP OPEN. No final M4 or production acceptance in this report.
+KEEP OPEN. No overall M3/M4 or production acceptance is declared.
 
 ## Handover checklist
 
-- [x] LOG-01 three-file source/test commit integrated locally; no unrelated production edits.
-- [x] Full backend UTC/Bangkok, six lifecycle regressions, frontend/typecheck/build/audits and real Chrome rerun at tested SHA.
-- [x] Audit seven-producer fail-open, RT expiry no-token response, backend process restart and direct-AT controls reconciled/rerun as needed.
-- [x] Generated content/guards/migrations/schema/fixtures/headers/cleanup verified; demo restored with original build/config/data.
-- [x] 20 threats,46groups,50items reconciled without rewriting history; sanitized evidence embedded for reviewers.
-- [x] Quang confirmed direct-AT runtime/wording in review6343295301; this local revision corrects the comment/doc explanation only.
-- [ ] Quang: REFRESH-F02 root-cause/disposition; old-data rollout/key/tombstone/absolute-lifetime limits.
-- [ ] Nam/Châu Anh: confirm MFA/lifecycle scope; frontend/browser residuals; no multi-engine claim.
-- [ ] Independent reviewer: literal README reproduction or explicit lead decision about this evidence gap.
-- [x] Candidate6c5e24a published; CI49335797085 SUCCESS5/5 and candidate history/source secret scans verified. PR is Ready for review.
-- [ ] Lead: decide outstanding risk dispositions and final sign-off; publication approval does not resolve these decisions or bypass protection.
-- [ ] After re-review, checks for the later revision and remaining decisions, decide PR40 merge and Issue26/37 closure separately.
+- [x] Source/test evidence at each named revision, generated metadata boundaries, old FAILs and cleanup preserved.
+- [x] Published PR40 at bed94fc reviewed by Quang, other approvals effective; CI49590169925 SUCCESS 5/5.
+- [x] Lead approves corrected REFRESH-F02 test and the listed demo dispositions; finding remains OPEN.
+- [x] Lead confirms checking new website on the separate improvement branch; not relabeled main evidence.
+- [x] 46/50/20 inventories retain all IDs and technical status classifications.
+- [ ] Lead reviews this local documentation diff; no publication permission is inferred.
+- [ ] After explicit authorization, push normally and verify the later remote HEAD/CI/review rules before merge.
+- [ ] Review/integrate the product branch separately; run final-main checks and reconcile its evidence after integration.
+- [ ] Decide Issue26/37 and overall acceptance separately, without closing anything in this task.
+
+## PR40 merge boundary
+
+At publishedbed94fc, GitHub reports APPROVED/MERGEABLE/CLEAN,5/5 checks and zero review threads. The active ruleset requires a PR,one approval and conversation resolution; it blocks deletion/non-fast-forward. This is technical eligibility, not permission to merge. The new documentation commit is local: its own GitHub CI is NOT RUN and remote PR40 still lacks this closure record until authorized publication.
+
+Recommended order: review this diff → authorized fast-forward publication → verify exact new PR40 HEAD/checks/effective approvals/rules → explicit lead merge decision → record main merge/run results → integrate reviewed website improvements and verify the final combined main → decide final acceptance/Issues. PR40 can be evaluated separately from product integration; do not import the product commits into this documentation-only task or silently discard its integration gate. No push, merge, reviewer request, Issue action or PR-body edit is performed here.
+
+## Historical drafting records — not current gates or permission
+
+The snapshots below retain earlier counts, FAILs, draft text and pre-publication NOT RUN statements under their original SHAs. Current decisions/CI are above; historical requests for Quang/lead confirmation are not repeated outstanding requests today.
 
 ## PR description prepared during review — historical drafting record
 
@@ -116,10 +139,10 @@ At pre-approval investigation, matrix40PASS/5PARTIAL/1FAIL and checklist43PASS/6
 - [x] After approved implementation, local unchanged-scope history/source scans and synthetic integrity controls PASS.
 - [ ] Obtain new SHA-specific CI after authorized publication; no final merge/Issue/risk decision is implied.
 
-## Current approved E-GL handover
+## Historical E-GL pre-publication handover — superseded by current closure
 
 READY FOR PUSH, not final acceptance: matrix41PASS/5PARTIAL, checklist44PASS/6PARTIAL. Local scanner evidence and the approval are in [E-GL-approved](m4-security-evidence.md#e-gl-approved). New revision CI NOT RUN; historical CI98d4c20 FAIL retained. REFRESH-F02 and all existing residual risks remain unchanged. No publication/re-review/merge/Issue action is authorized here.
 
-## REFRESH-F02 test correction handover
+## Historical REFRESH-F02 pre-publication handover
 
 [E-F02-testfix](m4-security-evidence.md#e-f02-testfix) separates the corrected test assumption from the still-unconfirmed original failure cause. Original winner200, sequential replay400/chain invalidation and logout assertions remain. The separate consumed-snapshot case must invalidate successor/API; no conditional200-or400 acceptance or retry-to-green. Matrix41PASS/5PARTIAL and checklist44PASS/6PARTIAL remain unchanged. New local revision CI NOT RUN; baseline7a3b5ff CI49555372644 SUCCESS is retained as history. REFRESH-F02 remains OPEN pending Quang/lead confirmation, not final acceptance.
