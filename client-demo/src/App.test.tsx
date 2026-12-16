@@ -226,6 +226,12 @@ describe("Callback (StrictMode)", () => {
 });
 
 describe("Home", () => {
+  it("links registration to the configured Identity Server, without sending credentials to React", async () => {
+    renderStrict();
+    const link = await screen.findByRole("link", { name: "Đăng ký" });
+    expect(link.getAttribute("href")).toBe("http://localhost:3000/register");
+    expect(document.querySelector('input[type="password"]')).toBeNull();
+  });
   async function seedUser(withMarker: boolean) {
     const params = await beginLogin();
     const idToken = await mint(params.get("nonce")!);

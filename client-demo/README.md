@@ -1,5 +1,29 @@
 # client-demo — React OIDC demo client (APP-04)
 
+## Browser acceptance demo
+
+1. Cài và chạy PostgreSQL/Identity Server theo README backend; chạy React bằng `npm ci`, sao chép `.env.example` thành `.env`, `npm run dev`. Mặc định backend3000, frontend5173.
+2. Chọn **Đăng ký** cạnh Login. Trình duyệt đến trang Identity Server, nhập email/password8–128 và xác nhận. Sau thông báo thành công, quay lại ứng dụng và Login; không cần PowerShell/API thủ công.
+3. Hoàn tất password → MFA mock → **Đồng ý** cấp quyền (Consent) → callback → dashboard. API sub phải khớp sub của phiên. Mock code chỉ bật ở môi trường demo rõ ràng, không chụp mã vào evidence.
+4. Refresh: DevTools → Application → Session storage của frontend → mục `oidc.user:…`, sửa **chỉ** `expires_at` về `1`, rồi reload khi ID Token vẫn còn hạn. Không xóa access_token và không sao chép JSON chứa token. Network phải có POST/token200, API tiếp tục hoạt động. Nếu DevTools chỉ cho xem JSON, Console có thể dùng đoạn sau (không in token):
+
+```javascript
+{
+  const key = Object.keys(sessionStorage).find(k => k.startsWith('oidc.user:'));
+  if (!key) throw new Error('No session');
+  const user = JSON.parse(sessionStorage.getItem(key));
+  user.expires_at = 1;
+  sessionStorage.setItem(key, JSON.stringify(user));
+  location.reload();
+}
+```
+
+5. Logout → kết thúc Identity Server session: React mất dữ liệu; Login lại yêu cầu password/MFA. Logout → Stay signed in: React cũng mất dữ liệu; Login sau đến Consent mà không hỏi lại password/MFA. Đây là hai phiên khác nhau, không phải logout thất bại.
+6. Sau mỗi lựa chọn, reload/Back/Forward không được hiển thị lại hồ sơ. Mở trực tiếp `/api/protected/profile` trên backend không gửi Bearer phải bị từ chối. Request thiếu token không tự chứng minh token cũ đã bị revoke; protocol/browser automated tests kiểm chứng riêng việc đó.
+7. Interaction hết hạn có trang phục hồi. History cũ có thể yêu cầu resubmit/cache: hủy, không gửi lại form chứa credential. Nếu thấy dữ liệu cũ hoặc lỗi kỹ thuật trong luồng mới, ghi URL đã bỏ UID/query, status và bước tái hiện, không chụp payload/token.
+
+REFRESH-F02 và residual risks M4 không được tự đóng bởi demo này. Browser E2E mới hỗ trợ `M3_CLIENT_PORT` để dùng cổng riêng, không dừng demo hiện có. Evidence chụp màn hình không chứa credential/MFA/token; frontend unit tests không thay Browser E2E.
+
 SPA React + TypeScript (Vite) đóng vai Relying Party cho Identity Server của APP-04.
 Dùng `oidc-client-ts`, Authorization Code + PKCE (S256), không có client secret.
 

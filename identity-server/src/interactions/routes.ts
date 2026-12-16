@@ -10,6 +10,7 @@ import { createMfaBrowserBinding, readMfaBrowserBinding, setMfaBrowserBindingCoo
 import { renderMfaPage } from "../mfa/login-page.js";
 import { verifyMfaAndFinishInteraction } from "../mfa/interaction-handoff.js";
 import { completeLoginWithAudit, type InteractionAudit } from "../audit/interaction-events.js";
+import { expiredPage } from "../users/account-pages.js";
 
 export interface AuthenticatedUser { id: string; email: string }
 export type AuthenticateUser = (email: string, password: string) => Promise<AuthenticatedUser | null>;
@@ -23,9 +24,9 @@ const MAX_IP_FAILURES = 20;
 
 class InteractionUidMismatch extends Error {}
 
-function handleInteractionError(error: unknown, res: Response, next: NextFunction): void {
+function handleInteractionError(error: unknown, res: Response, next: NextFunction, clientHome: string): void {
   if (error instanceof InteractionUidMismatch) {
-    res.sendStatus(403);
+    res.status(403).set("Cache-Control", "no-store").type("html").send(expiredPage(clientHome));
     return;
   }
   next(error);
@@ -36,7 +37,7 @@ function escapeHtml(value: string): string {
 }
 
 function page(title: string, body: string): string {
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head><body><main><h1>${escapeHtml(title)}</h1>${body}</main></body></html>`;
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><link rel="stylesheet" href="/assets/account.css"><script defer src="/assets/interaction.js"></script></head><body><main><h1>${escapeHtml(title)}</h1>${body}</main></body></html>`;
 }
 
 function newForm(uid: string) {
@@ -57,7 +58,7 @@ function consentPage(uid: string, clientId: string, scope: string, token: string
   return page("Cấp quyền", `<p>Ứng dụng ${escapeHtml(clientId)} yêu cầu: ${escapeHtml(scope)}</p><form method="post" action="/interaction/${encodeURIComponent(uid)}/consent"><input type="hidden" name="csrf" value="${token}"><button name="allow" value="yes" type="submit">Đồng ý</button><button name="allow" value="no" type="submit">Từ chối</button></form>`);
 }
 
-export function interactionRouter(provider: Provider, authenticateUser?: AuthenticateUser, audit?: InteractionAudit): Router {
+export function interactionRouter(provider: Provider, authenticateUser?: AuthenticateUser, audit?: InteractionAudit, clientHome = "/"): Router {
   const router = Router();
   const mfa = process.env.MFA_MOCK_ENABLED === "true" && authenticateUser
     ? new MfaChallengeService({
@@ -109,6 +110,12 @@ export function interactionRouter(provider: Provider, authenticateUser?: Authent
     return interaction;
   }
 
+  // A history traversal must never ask the browser to resubmit a credential POST.
+  // GET an old action URL simply re-enters the normal, fully checked interaction GET.
+  for (const action of ["login", "mfa", "consent"]) {
+    router.get(`/:uid/${action}`, (req, res) => res.set("Cache-Control", "no-store").redirect(303, `/interaction/${encodeURIComponent(String(req.params.uid))}`));
+  }
+
   router.get("/:uid", async (req, res, next) => {
     try {
       const interaction = await details(req, res);
@@ -129,13 +136,13 @@ export function interactionRouter(provider: Provider, authenticateUser?: Authent
             }));
           }
         }
-        return res.type("html").send(renderLoginPage({ uid: interaction.uid, csrfToken: form.token }));
+        return res.type("html").send(renderLoginPage({ uid: interaction.uid, csrfToken: form.token, enhanced: true }));
       }
       if (interaction.prompt.name === "consent") {
         return res.type("html").send(consentPage(interaction.uid, String(interaction.params.client_id ?? ""), String(interaction.params.scope ?? ""), form.token));
       }
       return res.status(400).type("html").send(page("Yêu cầu không được hỗ trợ", ""));
-    } catch (error) { handleInteractionError(error, res, next); }
+    } catch (error) { handleInteractionError(error, res, next, clientHome); }
   });
 
   router.post("/:uid/login", async (req, res, next) => {
@@ -175,7 +182,7 @@ export function interactionRouter(provider: Provider, authenticateUser?: Authent
         // The old request must never complete that interaction or consume its new form.
         if (forms.get(interaction.uid) !== form || form.expires <= Date.now()) return res.sendStatus(403);
         if (!user) {
-          return res.status(401).type("html").send(renderLoginPage({ uid: interaction.uid, csrfToken: form.token, error: "invalid_credentials" }));
+          return res.status(401).type("html").send(renderLoginPage({ uid: interaction.uid, csrfToken: form.token, error: "invalid_credentials", enhanced: true }));
         }
         failures.delete(identity);
         if (forms.get(interaction.uid) === form) forms.delete(interaction.uid);
@@ -214,7 +221,7 @@ export function interactionRouter(provider: Provider, authenticateUser?: Authent
         // Bad credentials or a backend error may be retried while valid.
         if (forms.get(interaction.uid) === form && form.expires <= Date.now()) forms.delete(interaction.uid);
       }
-    } catch (error) { handleInteractionError(error, res, next); }
+    } catch (error) { handleInteractionError(error, res, next, clientHome); }
   });
 
   router.post("/:uid/mfa", async (req, res, next) => {
@@ -269,7 +276,7 @@ export function interactionRouter(provider: Provider, authenticateUser?: Authent
       } finally {
         processingMfaUids.delete(interaction.uid);
       }
-    } catch (error) { handleInteractionError(error, res, next); }
+    } catch (error) { handleInteractionError(error, res, next, clientHome); }
   });
 
   router.post("/:uid/consent", async (req, res, next) => {
@@ -294,7 +301,7 @@ export function interactionRouter(provider: Provider, authenticateUser?: Authent
         }
       }
       return await provider.interactionFinished(req, res, { consent: { grantId: await grant.save() } }, { mergeWithLastSubmission: true });
-    } catch (error) { handleInteractionError(error, res, next); }
+    } catch (error) { handleInteractionError(error, res, next, clientHome); }
   });
 
   return router;
