@@ -54,6 +54,16 @@ Authority: Phương's explicit task approval on 2026-12-16, not an inferred GitH
 
 Other stated limits (script-readable storage/XSS, process-local counters, tagged Actions, native/unhandled logging boundaries, operational pepper separation and old-data provenance) remain visible. This approval does not silently accept unrelated risks, establish an untested control, authorize blanket timestamp repair, or approve production. No new security requirement or application feature is introduced by this documentation task.
 
+## PR44 registration resource-exhaustion decision
+
+On 2026-12-16, Phương explicitly approved **REGISTRATION-RESOURCE: DEMO RISK ACCEPTED**, following [Nam's review](https://github.com/SE2026-T28/SE2026-T28/pull/44#pullrequestreview-6370469602). This is a subsequent, narrowly scoped decision; the earlier dated M4 evidence and decisions above are retained.
+
+`POST /api/users/register` is public. Valid input reaches `argon2.hash()` before insertion/duplicate detection (`identity-server/src/users/registration.ts:47-56`); duplicate-email requests therefore still incur hashing cost. There is no registration-specific rate limiter. The residual risk is CPU/memory and database resource exhaustion under repeated or concurrent registration, including duplicate-email traffic. Authentication/MFA attempt limits and CORS do not establish registration throttling; CORS does not stop direct HTTP clients.
+
+The lead accepts this exposure **only for the local/demo scope**, not production. No load/DoS test, safe throughput threshold, or effective registration-rate-limit control has been established. This decision is not a test PASS and does not change TM-16, any of the 46 matrix groups, the 50 checklist items, or their technical PARTIAL states. REFRESH-F02 remains **OPEN — TEST ASSUMPTION CORRECTED; HISTORICAL FAILURE CAUSE UNCONFIRMED**; all other approved decisions remain unchanged.
+
+Before production, the registration owner and lead must agree the admission/rate-limit and concurrency policy, client-IP/proxy trust boundary, and safe resource budget; then implement and test rejection before expensive hashing, duplicate-email floods, concurrent attempts, recovery, and unchanged registration/error/privacy contracts. Phương can verify the regression after that policy is approved. Track this in a separately authorized follow-up; **no Issue is created here**. This change implements no limiter, Argon2id change, dependency update, or CORS-policy expansion.
+
 ## Issue26 acceptance criteria
 
 | AC | Evidence / assertions | Status | Remaining condition |
