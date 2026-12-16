@@ -28,6 +28,8 @@ export function renderMfaPage(input: {
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Cache-Control" content="no-store">
   <title>Xác minh MFA (MOCK)</title>
+  <link rel="stylesheet" href="/assets/account.css">
+  <script defer src="/assets/interaction.js"></script>
 </head>
 <body>
   <main>

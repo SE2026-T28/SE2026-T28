@@ -103,6 +103,9 @@ test("Registration CORS chỉ cho phép origin của React demo", async () => {
   });
   assert.equal(allowed.status, 204);
   assert.equal(allowed.headers.get("access-control-allow-origin"), "http://localhost:5173");
+  assert.equal(allowed.headers.get("access-control-allow-methods"), "POST, OPTIONS");
+  assert.equal(allowed.headers.get("access-control-allow-headers"), "Content-Type");
+  assert.equal(allowed.headers.get("access-control-max-age"), "600");
 
   const denied = await fetch(`${context.baseUrl}/api/users/register`, {
     method: "OPTIONS",
@@ -112,6 +115,9 @@ test("Registration CORS chỉ cho phép origin của React demo", async () => {
     },
   });
   assert.equal(denied.status, 403);
+  for (const header of ["access-control-allow-origin", "access-control-allow-methods", "access-control-allow-headers", "access-control-max-age"]) {
+    assert.equal(denied.headers.get(header), null);
+  }
 });
 
 test("Registration accepts configured React origin", async () => {
@@ -129,6 +135,9 @@ test("Registration rejects untrusted POST origin", async () => {
     body: JSON.stringify({ email: context.fixtures.email(), password: "A1-Test-Password-123!" }),
   });
   assert.equal(response.status, 403);
+  for (const header of ["access-control-allow-origin", "access-control-allow-methods", "access-control-allow-headers", "access-control-max-age"]) {
+    assert.equal(response.headers.get(header), null);
+  }
   assert.deepEqual(await response.json(), { error: { code: "ORIGIN_NOT_ALLOWED", message: "Origin không được phép truy cập API đăng ký." } });
 });
 

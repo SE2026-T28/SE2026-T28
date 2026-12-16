@@ -9,18 +9,24 @@ import { PostgresOidcAdapter } from "./oidc/postgres-adapter.js";
 import { protectedProfileRouter } from "./resources/protected-profile.js";
 import { registerOidcAudit } from "./audit/oidc-events.js";
 import { createInteractionAudit } from "./audit/interaction-events.js";
+import { accountPages, expiredPage } from "./users/account-pages.js";
+import { formNavigation, interactionScript } from "./interactions/form-navigation.js";
 
 /**
  * CORS riêng cho Registration API.
  * OIDC Provider's clientBasedCORS chỉ bảo vệ các endpoint của Provider,
  * không tự áp dụng cho Express route /api/users.
  */
-function registrationCors(allowedOrigin: string): express.RequestHandler {
+function registrationCors(allowedOrigin: string, issuer: string): express.RequestHandler {
   return (req, res, next) => {
     const origin = req.get("Origin");
 
     // Requests không phải cross-origin (ví dụ curl/server-to-server) vẫn được phép.
     if (!origin) return next();
+
+    // Our own registration page uses same-origin fetch. This is not a CORS grant:
+    // no additional Access-Control-Allow-Origin/Headers values are emitted.
+    if (origin === new URL(issuer).origin) return next();
 
     if (origin !== allowedOrigin) {
       return res.status(403).json({
@@ -51,10 +57,12 @@ export function createApp(config: AppConfig, authenticateUser?: AuthenticateUser
   app.use(securityHeaders(config.issuer, config.corsOrigin));
 
   // A1: JSON body parser và Registration API. S4 applies security headers above.
-  app.use("/api/users", registrationCors(config.corsOrigin));
+  app.use("/api/users", registrationCors(config.corsOrigin, config.issuer));
   app.use(express.json({ limit: "10kb" }));
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
   app.use("/api/users", userRouter);
+  app.use(accountPages(config.postLogoutRedirectUri));
+  app.get("/assets/interaction.js", (_req, res) => res.type("js").send(interactionScript));
 
   // O1: giữ nguyên OIDC Provider configuration và Discovery middleware.
   let oidcAudit: ReturnType<typeof registerOidcAudit> | undefined;
@@ -138,7 +146,13 @@ export function createApp(config: AppConfig, authenticateUser?: AuthenticateUser
     await Promise.all([providerAudit.drain(), interactionAudit.drain()]);
   } };
 
-  app.use("/interaction", express.urlencoded({ extended: false, limit: "10kb" }), interactionRouter(provider, authenticateUser, interactionAudit));
+  app.use("/interaction", formNavigation(config.issuer), express.urlencoded({ extended: false, limit: "10kb" }), interactionRouter(provider, authenticateUser, interactionAudit, config.postLogoutRedirectUri));
+  app.use("/interaction", (error: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (!(error instanceof errors.SessionNotFound)) return next(error);
+    res.set("Cache-Control", "no-store");
+    if (req.method === "POST" && req.get("X-APP04-Form") !== "1" && req.get("Accept")?.includes("text/html")) return res.redirect(303, "/interaction/expired");
+    return res.status(400).type("html").send(expiredPage(config.postLogoutRedirectUri));
+  });
   app.use("/api/protected", protectedProfileRouter(provider, config.corsOrigin));
   app.use(provider.callback());
 
@@ -156,11 +170,20 @@ export function createApp(config: AppConfig, authenticateUser?: AuthenticateUser
       });
     }
 
-    if (candidate?.type === "entity.parse.failed" || candidate?.status === 400) {
+    if (candidate?.type === "entity.parse.failed") {
       return res.status(400).json({
         error: {
           code: "INVALID_JSON",
           message: "Request body phải là JSON hợp lệ.",
+        },
+      });
+    }
+
+    if (candidate?.status === 400) {
+      return res.status(400).json({
+        error: {
+          code: "BAD_REQUEST",
+          message: "Yêu cầu không hợp lệ.",
         },
       });
     }

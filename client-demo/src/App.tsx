@@ -118,6 +118,14 @@ function LoggedOutNotice({ kind }: { kind: Notice }) {
 
 type Notice = "expired" | "logged_out" | "revoke_failed" | "local_only" | "clear_failed";
 
+function RegistrationLink() {
+  try {
+    return <a href={new URL("/register", getConfig().authority).href}>Đăng ký</a>;
+  } catch {
+    return null; // Keep the existing configuration-error UI usable.
+  }
+}
+
 function Home({ initialSession }: { initialSession?: Session }) {
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(initialSession ?? null);
@@ -269,6 +277,7 @@ function Home({ initialSession }: { initialSession?: Session }) {
       <button type="button" onClick={doLogin} disabled={pending}>
         Login
       </button>
+      <RegistrationLink />
       {error && <p role="alert">Login failed: {error}</p>}
     </main>
   );

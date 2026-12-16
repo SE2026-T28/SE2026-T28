@@ -23,7 +23,7 @@ export async function withUserFixtures<T>(run: (fixtures: ReturnType<typeof crea
   finally { await fixtures.cleanup(); }
 }
 
-export async function createIntegrationTestContext(authenticateUser?: Parameters<typeof createApp>[1]) {
+export async function createIntegrationTestContext(authenticateUser?: Parameters<typeof createApp>[1], clientOrigin = "http://localhost:5173") {
   assertManagedDatabase(); // before Prisma connects, server starts, or any cleanup runs
   const fixtures = createUserFixtures();
   let server: Server | undefined;
@@ -43,8 +43,8 @@ export async function createIntegrationTestContext(authenticateUser?: Parameters
     await new Promise<void>((resolve, reject) => probe.close(error => error ? reject(error) : resolve()));
     const issuer = `http://localhost:${port}`;
     const config = {
-      port, issuer, clientId: "app04-react-demo", redirectUri: "http://localhost:5173/callback",
-      postLogoutRedirectUri: "http://localhost:5173/", scopes: ["openid", "profile", "email"], corsOrigin: "http://localhost:5173",
+      port, issuer, clientId: "app04-react-demo", redirectUri: `${clientOrigin}/callback`,
+      postLogoutRedirectUri: `${clientOrigin}/`, scopes: ["openid", "profile", "email"], corsOrigin: clientOrigin,
       cookieKeys: [randomBytes(32).toString("hex")],
       adapterKey: randomBytes(32).toString("hex"),
     };

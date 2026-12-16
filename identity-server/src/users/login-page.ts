@@ -5,6 +5,8 @@ export interface LoginPageOptions {
   /** Interaction-bound token generated and verified by the interaction handler. */
   csrfToken: string;
   error?: LoginPageError;
+  /** External progressive-enhancement asset; omitted by standalone renderer callers. */
+  enhanced?: boolean;
 }
 
 function escapeHtml(value: string): string {
@@ -51,6 +53,8 @@ export function renderLoginPage(options: LoginPageOptions): string {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title>Đăng nhập — APP-04</title>
+    <link rel="stylesheet" href="/assets/account.css">
+    ${options.enhanced ? '<script defer src="/assets/interaction.js"></script>' : ""}
   </head>
   <body>
     <main>
@@ -69,6 +73,7 @@ export function renderLoginPage(options: LoginPageOptions): string {
         </div>
         <button type="submit">Đăng nhập</button>
       </form>
+      <p>Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
     </main>
   </body>
 </html>`;

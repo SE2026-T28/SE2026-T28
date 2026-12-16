@@ -4,6 +4,14 @@ Nền TypeScript + Express + `oidc-provider` cho OIDC Discovery, login/consent, 
 
 ## Chạy local
 
+### Giao diện tài khoản
+
+Sau khi backend và React chạy, mở React rồi chọn **Đăng ký**, hoặc mở `http://localhost:3000/register`. Form đăng ký gửi JSON đến API hiện có trên **cùng origin Identity Server**, chỉ gồm `email` và `password`; xác nhận mật khẩu là kiểm tra UI. Quy tắc chuẩn hóa email, mật khẩu 8–128 ký tự, Argon2id và lỗi email trùng không đổi. Thành công không đăng nhập tự động: quay về React, Login, MFA mock và Consent như bình thường. Cần JavaScript; không nhập credential vào URL.
+
+Registration API vẫn giữ CORS origin của React. Request từ trang Identity Server cùng origin không cần và không được cấp thêm CORS header. Không thêm origin bên ngoài, không tắt CSRF của interaction hoặc browser binding của MFA.
+
+Login/MFA/Consent dùng asset `self` và submit bằng fetch với CSRF hiện có. Provider vẫn hoàn tất interaction theo API của thư viện; lớp trình bày chuyển redirect `/auth/...` thành navigation GET, không đổi token policy. Native HTTP clients giữ response giao thức cũ; browser có thể dùng fallback khi không có JavaScript. Interaction cũ/hết hạn có trang phục hồi; lỗi thiếu binding UID vẫn bị từ chối, không tạo lại session.
+
 Yêu cầu Node.js **24.22.0** và npm đi kèm. Tại thư mục gốc repo:
 
 ```bash

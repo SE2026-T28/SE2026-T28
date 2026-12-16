@@ -120,3 +120,7 @@ Historical reconciliation before the E-GL reassessment (the local NOT RUN statem
 ## Historical approved scanner exception reassessment
 
 The pre-approval tally was43PASS/6PARTIAL/1FAIL with SC-44 FAIL. Only SC-44 returns to PASS following approval, local scans and independent sensitivity controls; all50 rows are recounted. This is not new CI evidence or final M4 acceptance.
+
+## PR44 registration scope clarification
+
+SC-02 password/input checks and SC-04 Authentication/MFA attempt controls do not prove rate limiting of the public registration endpoint. The TM-16 registration resource-exhaustion risk is **DEMO RISK ACCEPTED** by Phương's explicit approval on 2026-12-16, with implementation and verification required before production; see the [decision and follow-up](m4-acceptance.md#pr44-registration-resource-exhaustion-decision). No limiter or load-test result is added by this change. CORS preflight-header assertions are separate functional coverage, not a denial-of-service mitigation. All 50 checklist rows, their 44 PASS / 6 PARTIAL states, REFRESH-F02 OPEN, and prior risk decisions remain unchanged; risk acceptance is not a new test PASS.
