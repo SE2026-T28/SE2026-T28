@@ -1,6 +1,6 @@
 # Final demo improvements — spec and verification scope
 
-Baseline main: `57c4da325da69fc9890331a57d17441b40a7314c`. Branch: `feat/final-demo-improvements`. Không nhập commit của PR40; không kết luận nghiệm thu M3/M4.
+Baseline triển khai ban đầu: `57c4da325da69fc9890331a57d17441b40a7314c`. Branch: `feat/final-demo-improvements`. Tại snapshot ban đầu chưa nhập PR #40. Sau khi PR #40 merge, branch đã merge main `a6d37929d6f42844b1a8b7cacf0e59f68cca12e1` bằng merge commit local `3d8e92b1a50882f63ec8f90312c7d1932fef0ad5`. Evidence trước tích hợp vẫn chỉ áp dụng cho snapshot lịch sử tương ứng; không kết luận nghiệm thu M3/M4.
 
 ## DEMO-01
 
@@ -25,4 +25,4 @@ Unit controls cho served registration script kiểm tra input, double submit, HT
 
 Browser thật trên PostgreSQL harness riêng: đăng ký qua UI201/DB, duplicate409, confirm validation, MFA/Consent, verified profile, refresh AT/RT rotation, revoked refresh fail closed, hai logout choices, reload/history/burst/oldURL và no stale data. Ảnh registration desktop/mobile, success và dashboard đã che định danh; không chụp MFA hoặc session storage. Regression đầy đủ hai timezone, frontend, safety/fixtures/headers/schema diff/cleanup, audit/scans được ghi riêng trong báo cáo bàn giao theo snapshot đã chạy. Không gán PASS cho bước chưa chạy.
 
-PR40 có security regressions chưa merge; cần regression trên main cuối sau khi hai PR được tích hợp. REFRESH-F02 vẫn theo hồ sơ của owner/trưởng nhóm, không tự chuyển RESOLVED.
+Ở snapshot triển khai ban đầu, PR #40 có security regressions chưa merge. Main tích hợp nêu trên đã chứa các regression đó; kết quả chạy lại trên snapshot tích hợp phải được ghi riêng, không thay thế evidence lịch sử. REFRESH-F02 giữ OPEN — TEST ASSUMPTION CORRECTED; HISTORICAL FAILURE CAUSE UNCONFIRMED theo quyết định trưởng nhóm, không tự chuyển RESOLVED.
