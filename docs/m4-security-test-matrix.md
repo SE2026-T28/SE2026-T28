@@ -1,5 +1,23 @@
 # M4 Security Test Matrix
 
+## Integrated baseline after PR46 and PR47
+
+Authoritative update: baseline **bed7fb2fdad584c6d54cf2781216f954864e2fdc**. [PR #46](https://github.com/SE2026-T28/SE2026-T28/pull/46) MERGED at e00820f93953215268171db283176665d6b3a572: Vite **8.3.7**, with its required lockfile updates. [PR #47](https://github.com/SE2026-T28/SE2026-T28/pull/47) MERGED at this baseline: updated React presentation and version documentation. These changes are inherited through merge, not edits by this documentation revision.
+
+| Evidence class | Snapshot / result | Boundary |
+| --- | --- | --- |
+| Historical PR45 CI | [49960966509](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49960966509), 177d6f40c0604562379bc8fe5e02b5d406358cf9: FAIL, frontend high-audit found 1 critical GHSA-p4f5-76q4-ffq7 (Vite 8.3.0–8.3.6); other 4 jobs PASS | Preserved failure; not caused by documentation patch. Prior d313b18 run 49856931777 SUCCESS is historical, not latest PR45 CI |
+| PR46 CI | [50002473902](https://github.com/SE2026-T28/SE2026-T28/actions/runs/50002473902), a02197cbb03c6e45d39a85281ca8248e94a222e7: SUCCESS 5/5 | Dependency fix owned by frontend; no audit bypass |
+| PR47 CI | [50037237464](https://github.com/SE2026-T28/SE2026-T28/actions/runs/50037237464), ce9101e154449b16c9bacb972587db6acbe8fa24: SUCCESS 5/5 | UI integration evidence, separate from local Browser E2E |
+| Current main CI | [50042394904](https://github.com/SE2026-T28/SE2026-T28/actions/runs/50042394904), bed7fb2fdad584c6d54cf2781216f954864e2fdc: completed SUCCESS 5/5 | applications, secrets history/source/env, frontend tests/build/high-audit, backend UTC/Asia/Bangkok managed harness/high-audit PASS; frontend189/189, audit0; remaining users0 / all managed stages PASS both zones |
+| Author-reported local browser/tests | PR46/47 descriptions report native isolated PostgreSQL + Chrome E2E PASS, frontend189/189/typecheck/build PASS | Not independently rerun here; PR47 also reports initial mfa-service cleanup assertion FAIL then rerun PASS, suspected flaky by author, cause not independently confirmed |
+| This local documentation revision | CI NOT RUN; local application regression and Chrome NOT RUN | Main CI cannot be assigned to this new commit. PR45 still awaits publication and SHA-specific CI/re-review |
+
+The previous sections remain a dated ledger for bea92b3/earlier snapshots; references there to “current main”, tree equality or prior PR45 status apply only to their named snapshots and are superseded by this update. In particular, c3d9559 browser evidence does **not** prove the new frontend tree is identical or freshly browser-tested on bed7fb2. Only the new author-reported browser evidence addresses the updated frontend, with the boundary above.
+
+**AC02:** dependency blocker is fixed in integrated main and its CI PASS; PR45 new-revision CI remains NOT RUN until publication. **AC07 PARTIAL:** published PR45 exists, but this local update awaits publication, CI/re-review, merge and final acceptance. Issue #37 remains OPEN. D-01/D-02 unchanged; MVP/demo only, not production-ready. Matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**, **20 threat ID**, REFRESH-F02 OPEN, M4-45/SC-50 PARTIAL. No historical FAIL/SKIP/NOT RUN is promoted or removed.
+
+
 ## Current integrated-main status
 
 Baseline tích hợp: **bea92b321751217fd5d8dd2987adb0883a645d54**; cây mã trùng hoàn toàn HEAD PR #44 **bf72b6bbfb39808174cd32135be334088a0220d1**. PR #40 MERGED tại a6d37929d6f42844b1a8b7cacf0e59f68cca12e1; PR #44 MERGED tại baseline này. [CI push main 49832348561](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49832348561) **SUCCESS 5/5**, backend **297/297 mỗi timezone UTC và Asia/Bangkok**, frontend **189/189**. Đây là evidence main đã đọc từ GitHub, không phải lượt regression local mới của bản sửa tài liệu.
