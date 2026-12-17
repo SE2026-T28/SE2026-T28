@@ -1,4 +1,86 @@
-# M4 Security Baseline Evidence — Stage 1
+# M4 Security Evidence — final main and retained historical ledger
+
+## Integrated baseline after PR46 and PR47
+
+Authoritative update: baseline **bed7fb2fdad584c6d54cf2781216f954864e2fdc**. [PR #46](https://github.com/SE2026-T28/SE2026-T28/pull/46) MERGED at e00820f93953215268171db283176665d6b3a572: Vite **8.3.7**, with its required lockfile updates. [PR #47](https://github.com/SE2026-T28/SE2026-T28/pull/47) MERGED at this baseline: updated React presentation and version documentation. These changes are inherited through merge, not edits by this documentation revision.
+
+| Evidence class | Snapshot / result | Boundary |
+| --- | --- | --- |
+| Historical PR45 CI | [49960966509](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49960966509), 177d6f40c0604562379bc8fe5e02b5d406358cf9: FAIL, frontend high-audit found 1 critical GHSA-p4f5-76q4-ffq7 (Vite 8.3.0–8.3.6); other 4 jobs PASS | Preserved failure; not caused by documentation patch. Prior d313b18 run 49856931777 SUCCESS is historical, not latest PR45 CI |
+| PR46 CI | [50002473902](https://github.com/SE2026-T28/SE2026-T28/actions/runs/50002473902), a02197cbb03c6e45d39a85281ca8248e94a222e7: SUCCESS 5/5 | Dependency fix owned by frontend; no audit bypass |
+| PR47 CI | [50037237464](https://github.com/SE2026-T28/SE2026-T28/actions/runs/50037237464), ce9101e154449b16c9bacb972587db6acbe8fa24: SUCCESS 5/5 | UI integration evidence, separate from local Browser E2E |
+| Current main CI | [50042394904](https://github.com/SE2026-T28/SE2026-T28/actions/runs/50042394904), bed7fb2fdad584c6d54cf2781216f954864e2fdc: completed SUCCESS 5/5 | applications, secrets history/source/env, frontend tests/build/high-audit, backend UTC/Asia/Bangkok managed harness/high-audit PASS; frontend189/189, audit0; remaining users0 / all managed stages PASS both zones |
+| Author-reported local browser/tests | PR46/47 descriptions report native isolated PostgreSQL + Chrome E2E PASS, frontend189/189/typecheck/build PASS | Not independently rerun here; PR47 also reports initial mfa-service cleanup assertion FAIL then rerun PASS, suspected flaky by author. Separately, [author comment on ce9101e](https://github.com/SE2026-T28/SE2026-T28/pull/47#issuecomment-7804113731) reports 9 local backend tests FAIL from child-process spawn timeouts (verifier_spawn_timeout, spawnSync ETIMEDOUT), followed by rerun PASS on the same commit; high machine load is the author’s explanation, not an independently verified root cause. Both historical failures are retained; no new local execution is claimed |
+| Pre-publication snapshot (before 7cbdd9a publication) | CI NOT RUN at that preparation time; local application regression and Chrome NOT RUN | Historical snapshot only; superseded by confirmed publication/CI below |
+| Confirmed PR45 publication / CI | [PR #45](https://github.com/SE2026-T28/SE2026-T28/pull/45) published; [CI50047030824](https://github.com/SE2026-T28/SE2026-T28/actions/runs/50047030824) SUCCESS 5/5 at 7cbdd9a5315726e300e93794809c2ae401982716 | Immutable evidence for that SHA only. For latest HEAD/checks use [PR45 checks](https://github.com/SE2026-T28/SE2026-T28/pull/45/checks); later documentation revisions do not inherit this CI result |
+
+The previous sections remain a dated ledger for bea92b3/earlier snapshots; references there to “current main”, tree equality or prior PR45 status apply only to their named snapshots and are superseded by this update. In particular, c3d9559 browser evidence does **not** prove the new frontend tree is identical or freshly browser-tested on bed7fb2. Only the new author-reported browser evidence addresses the updated frontend, with the boundary above.
+
+**AC02:** dependency blocker is fixed in integrated main and its CI PASS; PR45 publication is confirmed and CI50047030824 SUCCESS 5/5 at 7cbdd9a is verified. Latest revision CI is tracked through [PR45 checks](https://github.com/SE2026-T28/SE2026-T28/pull/45/checks), not a claim that each future revision already passed. **AC07 PARTIAL:** PR45 is published; merge and final acceptance remain pending, with review/checks required on the latest HEAD. Issue #37 remains OPEN. D-01/D-02 unchanged; MVP/demo only, not production-ready. Matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**, **20 threat ID**, REFRESH-F02 OPEN, M4-45/SC-50 PARTIAL. No historical FAIL/SKIP/NOT RUN is promoted or removed.
+
+## Publication and snapshot reading rule
+
+PR45 is published. Confirmed CI evidence: **50047030824 SUCCESS 5/5 at 7cbdd9a5315726e300e93794809c2ae401982716**. Follow [PR #45](https://github.com/SE2026-T28/SE2026-T28/pull/45) and [latest HEAD checks](https://github.com/SE2026-T28/SE2026-T28/pull/45/checks) for live publication/review/CI state. This fixed evidence reference is not a claim about a later commit, and does not require rewriting the ledger after every documentation commit. Local regression/Chrome remain NOT RUN in this documentation task. AC07 remains PARTIAL pending merge/final acceptance.
+
+All following older baseline, publication, handover and CI statements are **dated snapshots** of their named SHA, including headings that retain the word Current for stable anchors. Their pending/unpublished/CI NOT RUN wording is historical, not the present PR45 status. Technical status rows, findings, D-01/D-02 and original evidence remain effective within their stated scope; only superseded publication/CI assertions are historical.
+
+
+
+## E-MAIN-49832348561
+
+Baseline tích hợp: **bea92b321751217fd5d8dd2987adb0883a645d54**; cây mã trùng hoàn toàn HEAD PR #44 **bf72b6bbfb39808174cd32135be334088a0220d1**. PR #40 MERGED tại a6d37929d6f42844b1a8b7cacf0e59f68cca12e1; PR #44 MERGED tại baseline này. [CI push main 49832348561](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49832348561) **SUCCESS 5/5**, backend **297/297 mỗi timezone UTC và Asia/Bangkok**, frontend **189/189**. Đây là evidence main đã đọc từ GitHub, không phải lượt regression local mới của bản sửa tài liệu.
+
+### Evidence classes and execution ledger
+
+| ID | Loại / snapshot | Lệnh / expected | Actual đã xác minh | Status và giới hạn |
+| --- | --- | --- | --- | --- |
+| MAIN-CI | GitHub push main bea92b321751217fd5d8dd2987adb0883a645d54, [49832348561](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49832348561) | .github/workflows/security.yml; npm ci, tests/build, high audit, tracked-env/Gitleaks | applications/secrets/frontend/backend UTC/backend Asia-Bangkok completed SUCCESS | PASS 5/5; không phải CI của tài liệu mới |
+| MAIN-B | Same main/run; Linux runner, Node 24.22.0, owned Docker PostgreSQL 17.11 | npm run test:isolated -- --driver=docker --timezone=UTC và --timezone=Asia/Bangkok | 297/297 mỗi timezone; 0 FAIL/SKIP; safety7/7; two parallel fixtures14/14 ×2; headers2/2 và smoke; isolation proof; db:deploy lặp/db:diff no difference | PASS cho các assertions đã thực chạy; không cộng lặp fixture/safety vào297 |
+| MAIN-F | Same main/run | client-demo npm ci; npm test; npm run build; npm audit --audit-level=high | 189/189, build/tsc and audit step SUCCESS;0 vulnerabilities | PASS; frontend unit/component không phải Browser E2E |
+| MAIN-SCAN | Same main/run | tracked-env, Gitleaks8.30.1 git --all và dir, redacted | Cả ba secrets steps SUCCESS; high-audit steps của backend/frontend SUCCESS, logs0 vulnerabilities | PASS point-in-time; exception fingerprint cũ không mở rộng |
+| MAIN-CLEANUP | Same main/run | Owned identity trước migration, exact fixture cleanup và owned shutdown | Logs live timezone/control identity, users=0, session revoked và owned instance stopped ở cả2 backend jobs | PASS; không sử dụng demo/shared DB |
+| LOCAL-BF | Local bf72b6b trên Windows/Node24.22.0/PostgreSQL17.11 native | Targeted registration9/9 trước full UTC/Asia-Bangkok một lượt cuối | Targeted9/9, full297/297 mỗi lượt, safety7/7, fixtures14/14 ×2, headers2/2/smoke, schema/cleanup exit0 | PASS từ logs/artifacts sẵn có, không chạy lại ở task tài liệu |
+| LOCAL-C3 | Local c3d955950a4a51ff99c21653d66a84448651d2ac, same Windows/native stack; Chrome158.0.8127.108 | M3_BROWSER_E2E=1; M3_CHROME_PATH installed Chrome; M3_CLIENT_PORT=15277; npm.cmd run test:isolated -- --driver=native --timezone=UTC và Asia/Bangkok | 297/297 mỗi lượt và real Chrome E2E PASS;27 history stops/6 Provider mỗi lượt, providerErrors0, cleanup users/audit0; frontend189/189/build/typecheck PASS | PASS của snapshot gốc; inherited vào main qua equality src/client/scripts/helper, không browser mới trên main/CI |
+| MANUAL-36 | Phương, assisted business demo57c4da3 + lead website confirmation; [#36](https://github.com/SE2026-T28/SE2026-T28/issues/36#issuecomment-7777521024) | Follow demo nghiệp vụ với mức hỗ trợ đã ghi | MANUAL-DEMO.md/DEMO-RESULT.md có confirmed steps, UX PARTIAL, một số NOT RUN, browser/version thủ công chưa chốt; lead accepts6/6 business scope | Manual lead acceptance; không suy ra độc lập cài đặt mới. M4-45/SC-50 PARTIAL |
+| HIST-SUPPLEMENT | FINAL-S/D tại f5ca06d3f64cf160bdb0299d1ac927a4aa2dcb85 | Bounded writer failures/healthy controls, RT expiry redaction, backend process restart, direct-AT healthy/failing writer | supplement.json/direct.json và utc.log/bangkok.log tồn tại, SHA256 khớp ledger cũ; không rerun trên main | Giữ PASS/fault boundaries gốc và FAIL kỳ vọng RT200; không gọi là fresh main fault injection/outage proof |
+| DOC-LOCAL | Branch docs/final-m4-acceptance, source main unchanged | ID/status/source/evidence/link/Markdown/diff/env/history/source checks only | Kết quả actual của revision local được bàn giao ngoài repo; không application regression/DB/demo action | Không bịa RED/GREEN; GitHub CI NOT RUN tại thời điểm chuẩn bị local trước publication (historical) |
+| DOC-PR45 | PR #45, d313b187e97386f63ec02ad28989ad2e9fa1b4d1 | GitHub Actions Security foundation, [49856931777](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49856931777) | applications/secrets/frontend/backend UTC/backend Asia-Bangkok SUCCESS | PASS 5/5 cho đúng SHA; không Browser E2E mới, không gán cho revision sửa |
+
+Publication: [PR #45](https://github.com/SE2026-T28/SE2026-T28/pull/45) OPEN, [CI PR45 49856931777](https://github.com/SE2026-T28/SE2026-T28/actions/runs/49856931777) **SUCCESS 5/5** tại `d313b187e97386f63ec02ad28989ad2e9fa1b4d1`. Quang REQUEST_CHANGES ngày 2026-12-17 vì trạng thái hồ sơ cũ; bản sửa chỉ đồng bộ tài liệu, chờ re-review và CI theo HEAD mới. Kết quả CI ở SHA đã nêu không tự chuyển sang revision sửa; không có Chrome E2E mới.
+
+Chrome E2E là **evidence local kế thừa tại c3d955950a4a51ff99c21653d66a84448651d2ac**, Windows / Node 24.22.0 / PostgreSQL 17.11 native / Chrome 158.0.8127.108: 27 history stops, gồm 6 Provider mỗi lượt UTC và Asia/Bangkok. Git trees production source, frontend, scripts và test helper trùng main; không gọi đây là Chrome chạy mới trên main hoặc trong CI. Chrome history API chọn entry Provider có sẵn, kết hợp atomic origin/document/data snapshot và JS traversal; review của Châu Anh tại bf72b6b còn nit không chặn về tên log/comment: visitedProviderDuringHistory không chỉ chứng minh riêng vòng JS back/forward. Không suy rộng sang mọi history/engine/console/negative-browser case.
+
+The executed source bytes in main equal PR44 head; main src/client/scripts/helper also equal c3d9559. bf72b6b only adds CORS assertions and risk documents to c3. Reuse does not relabel the prior tests as new executions. The non-blocking review nit about visitedProviderDuringHistory naming means the positive visit includes Chrome history-entry selection, not JS-loop-only proof.
+
+### Manual acceptance and Issue status
+
+[Issue #26](https://github.com/SE2026-T28/SE2026-T28/issues/26#issuecomment-7776741412) **CLOSED, 4/4 trong MVP/demo**; [Issue #36](https://github.com/SE2026-T28/SE2026-T28/issues/36#issuecomment-7777521024) **CLOSED, 6/6 demo nghiệp vụ**. [Issue #25](https://github.com/SE2026-T28/SE2026-T28/issues/25) **CLOSED — Completed, 4/4 M3**, 2026-12-17 02:32 UTC: [Phương xác nhận Protected API](https://github.com/SE2026-T28/SE2026-T28/issues/25#issuecomment-7776722624), [Quang xác nhận Provider](https://github.com/SE2026-T28/SE2026-T28/issues/25#issuecomment-7792787457). Giữ giới hạn Chrome local, LOGOUT-DETAILS chưa tái hiện và REFRESH-F02 OPEN; không suy ra production acceptance. **Issue #37 vẫn OPEN**; [PR #45](https://github.com/SE2026-T28/SE2026-T28/pull/45) đã xuất bản, chờ re-review, merge và nghiệm thu cuối.
+
+Xác nhận trưởng nhóm ở [#36](https://github.com/SE2026-T28/SE2026-T28/issues/36#issuecomment-7777521024) kết hợp demo Phương trực tiếp tại 57c4da325da69fc9890331a57d17441b40a7314c, có Codex chuẩn bị/hướng dẫn, với việc Phương kiểm tra website cải tiến và xác nhận tài liệu đủ cho demo nghiệp vụ. MANUAL-DEMO.md và DEMO-RESULT.md vẫn ghi browser/version thủ công chưa chốt, một số reload/Forward/logout/callback subchecks PARTIAL hoặc NOT RUN và lỗi UX cũ; không xóa/đổi các kết quả này. **Không có bằng chứng một lượt cài đặt hoàn toàn mới, không trợ giúp, chỉ theo README trên main**: M4-45/SC-50 giữ PARTIAL dù AC5 của #36 được lead chấp nhận trong phạm vi nghiệp vụ.
+
+### Historical generated-client and failure boundaries
+
+DOC-01 at historical E-B still records regenerated inlineSchema/metadata drift and post-restore build-only verification; that build PASS does not prove a full regression with restored metadata. Later FINAL/c3/bf artifacts separately establish normalized-identical generated content and bounded restoration; those facts do not rewrite DOC-01. No generation/build is performed by this documentation task. Both GitHub main jobs generate before testing; their PASS is evidence of those actual CI stages, not proof that a generator never changes a file on every environment.
+
+Original REDs, history/CDP/transient-origin probe FAILs, historical main/candidate FAILs (including Gitleaks49546245558 at98d4c20), SKIP/NOT RUN and unsupported direct-AT expected-RT200 probe FAIL remain in the archive below and local artifacts. No new exception or history rewrite is authorized. Audit best-effort/fail-open and real-producer failures remain limited to the documented paths; no exactly-once/native/crash guarantee is inferred from passing tests.
+
+### Current technical limits
+
+Giữ **46 nhóm = 41 PASS / 5 PARTIAL**, **50 mục = 44 PASS / 6 PARTIAL**, **20 threats**. PARTIAL groups: S3-22, M4-41, M4-42, M4-45, M4-46. PARTIAL checklist: SC-14, SC-17, SC-40, SC-41, SC-43, SC-50. Mọi ID/yêu cầu và trạng thái kỹ thuật giữ nguyên; risk acceptance hoặc Issue CLOSED không biến PARTIAL thành PASS.
+
+REFRESH-F02 stays OPEN — TEST ASSUMPTION CORRECTED; HISTORICAL FAILURE CAUSE UNCONFIRMED. RA-01 RESOLVED; RA-02 and registration resource risk DEMO RISK ACCEPTED; risk details/remaining decisions and Issue37 AC01–07 are in [current acceptance](m4-acceptance.md#current-issue37-acceptance-criteria). No automatic promotion from accepted risk or Issue36 closure.
+
+## Lead approval D-01 / D-02 — 2026-12-17
+
+Phương (trưởng nhóm) phê duyệt trong chỉ đạo ngày 2026-12-17: **D-01 / AC01 ACCEPTED trong phạm vi MVP/demo**, dựa trên evidence đã kiểm chứng, không tuyên bố mọi kiểm thử bảo mật PASS hoặc production-ready. **D-02 / AC05 APPROVED dispositions** theo [risk registry và quyết định](m4-acceptance.md#approved-d-01-and-d-02). Đây là quyết định quản trị phạm vi/rủi ro, không phải evidence kiểm thử mới hoặc enforcement đã triển khai. Matrix **41 PASS / 5 PARTIAL**, checklist **44 PASS / 6 PARTIAL**, **20 threat ID** giữ nguyên; M4-45/SC-50 PARTIAL; REFRESH-F02 OPEN. **AC07 đã publication qua PR #45; vẫn chờ re-review, CI trên revision sửa, merge và nghiệm thu cuối**; chưa đóng Issue #37.
+
+<details>
+<summary>Historical PR40/PR44 preparation ledger — preserved original snapshots, not current integration gates</summary>
+
+Original document title: M4 Security Baseline Evidence — Stage 1
+
+The complete original body below is retained under its named execution SHA/date. Its pending/open/not-pushed and earlier counts describe those historical snapshots; current status is the authoritative section above. No original FAIL/SKIP/NOT RUN or execution result has been deleted. Existing section anchors remain available.
+
 
 
 ## Closure handover snapshot — 2026-12-16
@@ -594,3 +676,5 @@ This update changes only the five M4 documents. Source/tests/schema/migrations/d
 Final local results and commit/tree binding are exported in the handover REPORT/full.diff/row-audit.csv; no GitHub CI is claimed for this later local update. Historical E-GL FAIL, E-FO/E-RA, DOC-01 and E-SL/E-F02 results remain unchanged.
 
 **Merge boundary:** publishedbed94fc has technical eligibility; this new local closure record still needs lead diff review, authorized publication and SHA-specific CI/rules verification before merge. Product integration/final-main verification and Issue26/37/overall M3/M4 decisions remain separate. No push, PR edit, merge or Issue action is authorized/performed by this update.
+
+</details>
