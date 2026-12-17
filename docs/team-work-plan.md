@@ -18,7 +18,7 @@
 | PostgreSQL | **17.11** | Cả nhóm dùng cùng bản 17.11; migration phải chạy được trên bản này |
 | `prisma`, `@prisma/client`, `@prisma/adapter-pg` | **7.10.0 cho cả ba** | Prisma cho dữ liệu ứng dụng; adapter OIDC vẫn phải theo API riêng của `oidc-provider` |
 | React và `react-dom` | **19.3.0 cho cả hai** | React demo client |
-| Vite / `@vitejs/plugin-react` | **8.3.5 / 6.1.2** | Công cụ build React |
+| Vite / `@vitejs/plugin-react` | **8.3.7 / 6.1.2** | Công cụ build React |
 | `oidc-client-ts` | **3.5.0** | Authorization Code + PKCE, xử lý callback và quản lý phiên ở React (chỉ giải mã ID Token, không xác minh chữ ký) |
 | `jose` | **6.2.15** | Xác minh ID Token ở React: chữ ký qua JWKS, `iss`, `aud`, `exp`, `nonce` |
 | `argon2` | **0.45.1** | TV1 dùng biến thể Argon2id cho password hashing |

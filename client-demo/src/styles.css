@@ -7,7 +7,9 @@
   --muted: #5b6579;
   --border: #e2e6ef;
   --primary: #3156e8;
-  --primary-hover: #2445c9;
+  /* Filled surfaces with white text: keep >= 4.5:1 in every state. */
+  --primary-bg: #3156e8; /* 5.79:1 */
+  --primary-bg-hover: #2445c9; /* 7.58:1 */
   --primary-text: #ffffff;
   --subtle: #f6f8fc;
   --success-bg: #e7f6ee;
@@ -32,8 +34,9 @@
     --text: #e8ecf5;
     --muted: #9aa4b8;
     --border: #2a3245;
-    --primary: #5b7cfa;
-    --primary-hover: #7390ff;
+    --primary: #5b7cfa; /* accents/links on --card: 4.58:1 */
+    --primary-bg: #4060e4; /* white text 5.24:1 */
+    --primary-bg-hover: #3451cc; /* white text 6.57:1 */
     --subtle: #1d2435;
     --success-bg: #12301f;
     --success-text: #7fd8a4;
@@ -94,7 +97,7 @@ body {
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: var(--primary);
+  background: var(--primary-bg);
   color: var(--primary-text);
   font-weight: 700;
   font-size: 14px;
@@ -158,12 +161,12 @@ body {
 }
 
 .btn-primary {
-  background: var(--primary);
+  background: var(--primary-bg);
   color: var(--primary-text);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
+  background: var(--primary-bg-hover);
 }
 
 .btn-secondary {
