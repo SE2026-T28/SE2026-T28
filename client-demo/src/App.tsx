@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ConfigError } from "./config";
 import { loadProfile, type ProfileResult } from "./profile";
@@ -29,6 +29,26 @@ export const LOGOUT_LOCAL_ONLY =
   "Could not reach the identity provider to end its session. You are logged out of this app only.";
 
 type ProfileState = { status: "loading" } | ProfileResult;
+
+// Shared page frame. Visual only: every text, role and test id lives in the children.
+function Shell({ wide, children }: { wide?: boolean; children: ReactNode }) {
+  return (
+    <main className="page">
+      <div className={wide ? "card card--wide" : "card"}>
+        <header className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            A4
+          </span>
+          <div>
+            <h1>APP-04 Demo Client</h1>
+            <p className="brand-sub">OpenID Connect · Authorization Code + PKCE</p>
+          </div>
+        </header>
+        {children}
+      </div>
+    </main>
+  );
+}
 
 // Verified ID Token session in, API data out. Nothing here is rendered for a user that is not verified.
 function Dashboard({
@@ -65,10 +85,9 @@ function Dashboard({
   }, [session, attempt]);
 
   return (
-    <main>
-      <h1>APP-04 Demo Client</h1>
-      <p>Logged in</p>
-      <dl>
+    <Shell wide>
+      <p className="badge">Logged in</p>
+      <dl className="kv">
         <dt>sub</dt>
         <dd>{session.sub}</dd>
         {session.email && (
@@ -78,40 +97,54 @@ function Dashboard({
           </>
         )}
       </dl>
-      <section aria-label="Protected API profile">
+      <section className="panel" aria-label="Protected API profile">
         <h2>Protected API</h2>
-        {profile.status === "loading" && <p>Loading profile…</p>}
+        {profile.status === "loading" && <p className="loading">Loading profile…</p>}
         {profile.status === "ok" && (
-          <dl>
+          <dl className="kv">
             <dt>API sub</dt>
             <dd data-testid="api-sub">{profile.sub}</dd>
           </dl>
         )}
-        {profile.status === "forbidden" && <p role="alert">{PROFILE_MESSAGES.forbidden}</p>}
+        {profile.status === "forbidden" && <p className="notice notice-alert" role="alert">{PROFILE_MESSAGES.forbidden}</p>}
         {profile.status === "error" && (
           <>
-            <p role="alert">{PROFILE_MESSAGES.error}</p>
-            <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+            <p className="notice notice-alert" role="alert">
+              {PROFILE_MESSAGES.error}
+            </p>
+            <button type="button" className="btn btn-secondary" onClick={() => setAttempt((n) => n + 1)}>
               Retry
             </button>
           </>
         )}
       </section>
-      <button type="button" onClick={onLogout}>
-        Logout
-      </button>
-    </main>
+      <div className="actions">
+        <button type="button" className="btn btn-secondary" onClick={onLogout}>
+          Logout
+        </button>
+      </div>
+    </Shell>
   );
 }
 
 function LoggedOutNotice({ kind }: { kind: Notice }) {
-  if (kind === "expired") return <p role="status">{PROFILE_MESSAGES.expired}</p>;
-  if (kind === "clear_failed") return <p role="alert">{LOGOUT_CLEAR_FAILED}</p>; // never "You are logged out."
+  if (kind === "expired") return <p className="notice notice-info" role="status">{PROFILE_MESSAGES.expired}</p>;
+  if (kind === "clear_failed") return <p className="notice notice-alert" role="alert">{LOGOUT_CLEAR_FAILED}</p>; // never "You are logged out."
   return (
     <>
-      <p role="status">You are logged out.</p>
-      {kind === "revoke_failed" && <p role="alert">{LOGOUT_WARNING}</p>}
-      {kind === "local_only" && <p role="alert">{LOGOUT_LOCAL_ONLY}</p>}
+      <p className="notice notice-info" role="status">
+        You are logged out.
+      </p>
+      {kind === "revoke_failed" && (
+        <p className="notice notice-alert" role="alert">
+          {LOGOUT_WARNING}
+        </p>
+      )}
+      {kind === "local_only" && (
+        <p className="notice notice-alert" role="alert">
+          {LOGOUT_LOCAL_ONLY}
+        </p>
+      )}
     </>
   );
 }
@@ -120,7 +153,11 @@ type Notice = "expired" | "logged_out" | "revoke_failed" | "local_only" | "clear
 
 function RegistrationLink() {
   try {
-    return <a href={new URL("/register", getConfig().authority).href}>Đăng ký</a>;
+    return (
+      <a className="btn btn-secondary" href={new URL("/register", getConfig().authority).href}>
+        Đăng ký
+      </a>
+    );
   } catch {
     return null; // Keep the existing configuration-error UI usable.
   }
@@ -239,18 +276,18 @@ function Home({ initialSession }: { initialSession?: Session }) {
 
   if (!ready) {
     return (
-      <main>
-        <h1>APP-04 Demo Client</h1>
-        <p>Loading…</p>
-      </main>
+      <Shell>
+        <p className="loading">Loading…</p>
+      </Shell>
     );
   }
   if (loggingOut) {
     return (
-      <main>
-        <h1>APP-04 Demo Client</h1>
-        <p role="status">Logging out…</p>
-      </main>
+      <Shell>
+        <p className="loading" role="status">
+          Logging out…
+        </p>
+      </Shell>
     );
   }
   if (session) {
@@ -266,20 +303,26 @@ function Home({ initialSession }: { initialSession?: Session }) {
     );
   }
   return (
-    <main>
-      <h1>APP-04 Demo Client</h1>
+    <Shell>
       {notice && <LoggedOutNotice kind={notice} />}
-      {notice === "clear_failed" && (
-        <button type="button" onClick={doLogout} disabled={pending}>
-          Retry logout
-        </button>
+      <p className="lead">Đăng nhập qua Identity Server để xem hồ sơ từ API được bảo vệ.</p>
+      {error && (
+        <p className="notice notice-alert" role="alert">
+          Login failed: {error}
+        </p>
       )}
-      <button type="button" onClick={doLogin} disabled={pending}>
-        Login
-      </button>
-      <RegistrationLink />
-      {error && <p role="alert">Login failed: {error}</p>}
-    </main>
+      <div className="actions">
+        {notice === "clear_failed" && (
+          <button type="button" className="btn btn-secondary" onClick={doLogout} disabled={pending}>
+            Retry logout
+          </button>
+        )}
+        <button type="button" className="btn btn-primary" onClick={doLogin} disabled={pending}>
+          Login
+        </button>
+        <RegistrationLink />
+      </div>
+    </Shell>
   );
 }
 
@@ -306,22 +349,24 @@ function Callback() {
 
   if (!result) {
     return (
-      <main>
-        <h1>APP-04 Demo Client</h1>
-        <p>Signing in…</p>
-      </main>
+      <Shell>
+        <p className="loading">Signing in…</p>
+      </Shell>
     );
   }
   if (result.ok) return <Home initialSession={result.session} />;
   return (
-    <main>
-      <h1>APP-04 Demo Client</h1>
-      <p role="alert">
+    <Shell>
+      <p className="notice notice-alert" role="alert">
         Login failed: {ERROR_MESSAGES[result.error]}
         {result.oauthCode && ` (${result.oauthCode})`}
       </p>
-      <a href="/">Back to login</a>
-    </main>
+      <div className="actions">
+        <a className="btn btn-primary" href="/">
+          Back to login
+        </a>
+      </div>
+    </Shell>
   );
 }
 
