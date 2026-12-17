@@ -126,8 +126,13 @@ input:not([type=hidden]) { display: block; width: 100%; min-height: 48px; paddin
 input:focus { border-color: #3156e8; outline: 3px solid #d8e2ff; }
 button { width: 100%; min-height: 48px; margin-top: 26px; padding: 11px 16px; border: 1px solid #3156e8; border-radius: 9px; background: #3156e8; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 button:hover { background: #2445c9; }
+button:disabled { cursor: wait; opacity: .7; }
 a { color: #2445c9; font-weight: 650; }
 [role=alert] { padding: 12px 14px; border: 1px solid #f6c9c2; border-radius: 9px; background: #fff2f0; color: #a3291b; }
+#registration-message:empty { display: none; }
+#registration-success { padding: 18px; border: 1px solid #b9e5cc; border-radius: 10px; background: #e7f6ee; }
+#registration-success h2 { margin: 0 0 8px; color: #176a3d; font-size: 19px; }
+#registration-success p { margin: 0 0 12px; line-height: 1.5; }
 .mfa-meta { padding: 12px 14px; border: 1px solid #e2e6ef; border-radius: 9px; background: #f6f8fc; color: #5b6579; font-size: 14px; line-height: 1.5; }
 .mfa-meta time { display: block; color: #172033; font-weight: 650; overflow-wrap: anywhere; }
 aside[aria-label="MFA mock demo code"] { margin-top: 16px; padding: 14px; border: 1px solid #c7d8ff; border-radius: 9px; background: #eaf1ff; color: #1f3f99; }
@@ -155,8 +160,8 @@ export function accountPages(clientHome: string): Router {
   router.get("/assets/registration.js", (_req, res) => res.type("js").send(registrationScript));
   router.get("/register", (_req, res) => {
     res.set("Cache-Control", "no-store").type("html").send(`<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đăng ký — APP-04</title><link rel="stylesheet" href="/assets/account.css"><script defer src="/assets/registration.js"></script></head>
-<body><main><h1>Đăng ký tài khoản</h1><p>Tạo tài khoản Identity Server. Sau đó đăng nhập và xác minh MFA như bình thường.</p>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đăng ký — APP-04</title><link rel="stylesheet" href="/assets/auth.css"><script defer src="/assets/registration.js"></script></head>
+<body><main><aside class="auth-side" aria-label="Giới thiệu Identity Server"><div class="brand"><span class="brand-mark">A4</span><span>APP-04 Identity Server</span></div><div><h2>Bắt đầu với một tài khoản an toàn.</h2><p>Tạo tài khoản tại Identity Server, sau đó quay lại ứng dụng để đăng nhập qua OpenID Connect.</p></div><span class="side-foot">SECURE REGISTRATION / OIDC</span></aside><section class="auth-content" aria-label="Biểu mẫu đăng ký"><p class="eyebrow">Tạo tài khoản / Bước đầu tiên</p><h1>Đăng ký tài khoản</h1><p class="intro">Điền thông tin bên dưới. Đăng ký thành công sẽ không tự đăng nhập.</p>
 <p id="registration-message" role="alert" aria-live="polite"></p>
 <form id="registration" method="post" action="/register" novalidate>
 <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" maxlength="254" required>
@@ -164,7 +169,7 @@ export function accountPages(clientHome: string): Router {
 <label for="confirmPassword">Xác nhận mật khẩu</label><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
 <button type="submit" disabled>Đăng ký</button></form><noscript><p>Trang đăng ký cần JavaScript. Vui lòng bật JavaScript rồi tải lại trang; không gửi mật khẩu qua URL.</p></noscript>
 <section id="registration-success" hidden tabindex="-1" role="status"><h2>Đăng ký thành công</h2><p>Tài khoản đã được tạo. Tiếp tục đăng nhập từ ứng dụng; đăng ký không tạo phiên đăng nhập.</p><a href="${escapeHtml(clientHome)}">Tiếp tục đăng nhập</a></section>
-<p>Đã có tài khoản? <a href="${escapeHtml(clientHome)}">Quay lại ứng dụng để đăng nhập</a></p></main></body></html>`);
+<p class="helper">Đã có tài khoản? <a href="${escapeHtml(clientHome)}">Quay lại ứng dụng để đăng nhập</a></p></section></main></body></html>`);
   });
   // No credential-bearing native form POST is accepted on the presentation route.
   router.post("/register", (_req, res) => res.redirect(303, "/register"));
