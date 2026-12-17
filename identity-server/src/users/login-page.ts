@@ -53,13 +53,16 @@ export function renderLoginPage(options: LoginPageOptions): string {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title>Đăng nhập — APP-04</title>
-    <link rel="stylesheet" href="/assets/account.css">
+    <link rel="stylesheet" href="/assets/auth.css">
     ${options.enhanced ? '<script defer src="/assets/interaction.js"></script>' : ""}
   </head>
   <body>
     <main>
+      <aside class="auth-side" aria-label="Giới thiệu Identity Server"><div class="brand"><span class="brand-mark">A4</span><span>APP-04 Identity Server</span></div><div><h2>Một lần xác thực.<br>Nhiều lớp bảo vệ.</h2><p>Ứng dụng mẫu chuyển bạn đến Identity Server để đăng nhập an toàn qua OpenID Connect.</p></div><span class="side-foot">AUTHORIZATION CODE + PKCE</span></aside>
+      <section class="auth-content" aria-label="Biểu mẫu đăng nhập">
+      <p class="eyebrow">Bước 01 / Xác thực tài khoản</p>
       <h1>Đăng nhập</h1>
-      <p>Đăng nhập vào tài khoản Identity Server để tiếp tục.</p>
+      <p class="intro">Đăng nhập vào tài khoản Identity Server để tiếp tục.</p>
       ${errorMarkup}
       <form method="post" action="${escapeHtml(action)}" accept-charset="UTF-8">
         <input type="hidden" name="csrf" value="${escapeHtml(options.csrfToken)}">
@@ -73,7 +76,8 @@ export function renderLoginPage(options: LoginPageOptions): string {
         </div>
         <button type="submit">Đăng nhập</button>
       </form>
-      <p>Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
+      <p class="helper">Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
+      </section>
     </main>
   </body>
 </html>`;

@@ -28,14 +28,17 @@ export function renderMfaPage(input: {
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Cache-Control" content="no-store">
   <title>Xác minh MFA (MOCK)</title>
-  <link rel="stylesheet" href="/assets/account.css">
+  <link rel="stylesheet" href="/assets/auth.css">
   <script defer src="/assets/interaction.js"></script>
 </head>
 <body>
   <main>
+    <aside class="auth-side" aria-label="Giới thiệu Identity Server"><div class="brand"><span class="brand-mark">A4</span><span>APP-04 Identity Server</span></div><div><h2>Thêm một bước.<br>Thêm sự an tâm.</h2><p>Xác minh mã để hoàn tất bước đăng nhập tại Identity Server.</p></div><span class="side-foot">MULTI-FACTOR AUTHENTICATION</span></aside>
+    <section class="auth-content" aria-label="Biểu mẫu xác minh">
+    <p class="eyebrow">Bước 02 / Xác minh bổ sung</p>
     <h1>Xác minh MFA (MOCK)</h1>
-    <p>Nhập mã xác minh để tiếp tục đăng nhập.</p>
-    <p>Challenge hết hạn lúc: <time>${escapeHtml(input.expiresAt.toISOString())}</time></p>
+    <p class="intro">Nhập mã xác minh để tiếp tục đăng nhập.</p>
+    <p class="mfa-meta">Mã hết hạn lúc: <time>${escapeHtml(input.expiresAt.toISOString())}</time></p>
     ${error}
     ${demo}
     <form method="post" action="/interaction/${encodeURIComponent(input.uid)}/mfa" autocomplete="off">
@@ -44,6 +47,7 @@ export function renderMfaPage(input: {
       <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required autocomplete="one-time-code">
       <button type="submit">Xác minh</button>
     </form>
+    </section>
   </main>
 </body>
 </html>`;
