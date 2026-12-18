@@ -151,7 +151,7 @@ function Dashboard({
         <div>
           <p className="eyebrow">02 / QUẢN LÝ PHIÊN</p>
           <h3>Kết thúc phiên an toàn</h3>
-          <p className="action-help">Logout xóa phiên ứng dụng, thu hồi token và mở màn xác nhận của Identity Server.</p>
+          <p className="action-help">Ứng dụng sẽ thử thu hồi token, xóa phiên trên thiết bị và hỏi bạn có muốn kết thúc phiên Identity Server. Nếu bước nào thất bại, trang sẽ hiển thị trạng thái tương ứng.</p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={onLogout}>Logout</button>
       </section>

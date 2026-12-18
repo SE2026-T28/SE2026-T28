@@ -153,9 +153,14 @@ async function run() {
   // Network ledger deliberately excludes URL query/path UID, headers, bodies and token values.
   const network = [];
   const documentRequests = [];
+  const cspViolations = [];
   await tab.command('Network.enable');
+  await tab.command('Log.enable');
   tab.ws.addEventListener('message', event => {
     const message = JSON.parse(event.data);
+    if (message.method === 'Log.entryAdded' && /content security policy|refused to (load|apply|execute)/i.test(message.params.entry.text)) {
+      cspViolations.push(message.params.entry.text);
+    }
     if (message.method === 'Network.requestWillBeSent' && message.params.type === 'Document') {
       const request = message.params.request;
       documentRequests.push({ method: request.method, interaction: new URL(request.url).pathname.startsWith('/interaction/') });
@@ -163,7 +168,7 @@ async function run() {
     if (message.method !== 'Network.responseReceived') return;
     const response = message.params.response;
     const path = new URL(response.url).pathname;
-    const kind = path === '/api/users/register' ? 'registration' : path.startsWith('/interaction/') ? 'interaction' : path === '/token' ? 'token' : path === '/api/protected/profile' ? 'profile' : null;
+    const kind = path === '/api/users/register' ? 'registration' : path.startsWith('/interaction/') ? 'interaction' : path === '/token' ? 'token' : path === '/api/protected/profile' ? 'profile' : ['/assets/auth.css', '/assets/logout.css', '/assets/interaction.js', '/assets/registration.js'].includes(path) ? path : null;
     if (kind) network.push({ kind, status: response.status, mime: response.mimeType });
   });
   async function screenshot(name) {
@@ -175,6 +180,7 @@ async function run() {
   await waitUntil(() => tab.evaluate("Boolean([...document.querySelectorAll('a')].find(a => a.textContent === 'Đăng ký'))"), 'React registration link');
   await tab.evaluate("[...document.querySelectorAll('a')].find(a => a.textContent === 'Đăng ký').click()");
   await waitUntil(() => tab.evaluate("Boolean(document.getElementById('registration'))"), 'Identity Server registration form');
+  if (!await tab.evaluate("getComputedStyle(document.querySelector('.auth-side')).display === 'flex'")) throw new Error('Registration CSS did not apply');
   await screenshot('registration-desktop');
   await tab.command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   if (!await tab.evaluate('document.documentElement.scrollWidth <= innerWidth')) throw new Error('Registration overflows mobile viewport');
@@ -265,7 +271,7 @@ async function run() {
   let loginHistoryStart = 0;
   let lastInteractionUrl;
   const navigationHistory = () => waitUntil(() => tab.command('Page.getNavigationHistory'), 'read settled navigation history');
-  async function loginThroughProvider(expect = 'password') {
+  async function loginThroughProvider(expect = 'password', decision = 'yes') {
     await tab.command('Page.navigate', { url: clientOrigin });
     await waitUntil(() => tab.evaluate(`location.origin === ${JSON.stringify(clientOrigin)} && document.readyState === 'complete'`), 'React home before login');
     loginHistoryStart = (await navigationHistory()).currentIndex;
@@ -285,10 +291,19 @@ async function run() {
     if (landed !== expect) throw new Error(`Login reached ${landed}, expected ${expect}`);
     lastInteractionUrl = await tab.evaluate('location.origin + location.pathname');
     if (landed === 'password') await passwordAndMfa();
+    if (decision === 'no') {
+      await waitUntil(() => tab.evaluate("Boolean(document.querySelector('button[name=allow][value=no]'))"), 'Provider consent rejection');
+      await tab.evaluate("document.querySelector('button[name=allow][value=no]').click()");
+      await waitUntil(() => tab.evaluate(`location.origin === ${JSON.stringify(clientOrigin)} && document.body?.innerText.includes('access_denied') && Boolean([...document.querySelectorAll('a')].find(a => a.textContent.trim() === 'Back to login'))`), 'React access_denied after denied consent', 45000);
+      if (await hasProtectedData() || await storedTokens()) throw new Error('Denied consent left protected state');
+      return null;
+    }
     return consentAndProfile();
   }
+  let wrongMfaChecked = false;
   async function passwordAndMfa() {
     await screenshot('login-empty');
+    if (!await tab.evaluate("getComputedStyle(document.querySelector('.auth-side')).display === 'flex'")) throw new Error('Login CSS did not apply');
     await tab.evaluate(`document.querySelector('input[name=email]').value = ${JSON.stringify(email)}; document.querySelector('input[name=password]').value = ${JSON.stringify(password)}; document.querySelector('form').requestSubmit()`);
     const demoCode = await waitUntil(() => tab.evaluate("document.querySelector('aside code')?.textContent"), 'mock MFA challenge');
     const prematureCode = await tab.evaluate("new URL(location.href).searchParams.has('code')");
@@ -296,10 +311,20 @@ async function run() {
     await tab.evaluate("document.querySelector('aside code').style.visibility='hidden'");
     await screenshot('mfa-code-redacted');
     await tab.evaluate("document.querySelector('aside code').style.visibility=''");
+    if (!await tab.evaluate("getComputedStyle(document.querySelector('.auth-side')).display === 'flex'")) throw new Error('MFA CSS did not apply');
+    if (!wrongMfaChecked) {
+      wrongMfaChecked = true;
+      const wrong = demoCode === '000000' ? '000001' : '000000';
+      await tab.evaluate(`document.querySelector('input[name=code]').value = ${JSON.stringify(wrong)}; document.querySelector('form').requestSubmit()`);
+      await waitUntil(() => tab.evaluate("document.querySelector('[role=alert]')?.textContent.includes('Mã xác minh không hợp lệ')"), 'wrong MFA rejected');
+      if (await storedTokens()) throw new Error('Wrong MFA issued a session');
+    }
     await tab.evaluate(`document.querySelector('input[name=code]').value = ${JSON.stringify(demoCode)}; document.querySelector('form').requestSubmit()`);
   }
   async function consentAndProfile() {
     await waitUntil(() => tab.evaluate("Boolean(document.querySelector('button[name=allow][value=yes]'))"), 'Provider consent');
+    if (!await tab.evaluate("getComputedStyle(document.querySelector('.auth-side')).display === 'flex'")) throw new Error('Consent CSS did not apply');
+    await screenshot('consent');
     await tab.evaluate("document.querySelector('button[name=allow][value=yes]').click()");
     const profileSub = await waitUntil(() => tab.evaluate("document.querySelector('[data-testid=api-sub]')?.textContent"), 'protected API profile', 45000);
     if (profileSub !== user.id) throw new Error('Browser profile subject mismatch');
@@ -313,6 +338,7 @@ async function run() {
   async function logoutAndConfirm(choice) {
     await tab.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Logout')?.click()");
     await waitUntil(() => tab.evaluate("Boolean(document.getElementById('op.logoutForm'))"), 'Provider logout confirmation');
+    if (!await tab.evaluate("getComputedStyle(document.querySelector('main')).borderTopLeftRadius === '18px'")) throw new Error('Logout CSS did not apply');
     await screenshot(`logout-confirmation-${choice}`);
     await clickLogoutChoice(choice);
     await waitUntil(() => tab.evaluate("document.body?.innerText.includes('You are logged out')"), 'React logout return', 45000);
@@ -519,6 +545,8 @@ async function run() {
   const bfcacheRestores = Number(await tab.evaluate("sessionStorage.getItem('m3.e2e.bfcache') ?? 0"));
   if (providerErrors.size) console.log(`M3 browser E2E note: Provider error page seen during history walk at: ${[...providerErrors].join('; ')} (no protected data, app usable afterwards)`);
   if (providerErrors.size) throw new Error('Technical Provider/browser error resurfaced during new-flow history');
+  await loginThroughProvider('password', 'no');
+  console.log('Browser stage PASS: wrong MFA rejected; correct MFA accepted; consent refusal leaves no protected session.');
   await tab.command('Page.navigate', { url: `${context.baseUrl}/interaction/old-completed-interaction/login` });
   await waitUntil(() => tab.evaluate("document.body?.innerText.includes('Phiên đăng nhập đã kết thúc')"), 'old login GET recovery');
   await screenshot('expired-interaction');
@@ -531,8 +559,12 @@ async function run() {
   await assertSafeHere('direct client dashboard route after logout');
   if (!network.some(entry => entry.kind === 'profile' && entry.status === 401)) throw new Error('Missing protected API401 control');
   if (documentRequests.some(request => request.interaction && request.method === 'POST')) throw new Error('Interaction credential POST became a browser history document');
+  for (const path of ['/assets/auth.css', '/assets/logout.css', '/assets/interaction.js', '/assets/registration.js']) {
+    if (!network.some(entry => entry.kind === path && entry.status === 200)) throw new Error(`Browser asset did not load: ${path}`);
+  }
+  if (cspViolations.length) throw new Error(`Browser reported ${cspViolations.length} CSP violations`);
   console.log(`M3 browser E2E history: ${history.stops} stops (${history.providerStops} Provider, ${history.clientStops} React), bfcache restores of React pages: ${bfcacheRestores}, visited: ${[...history.paths].sort().join(' ')}`);
-  if (evidenceDir) await writeFile(join(evidenceDir, 'network-safe.json'), JSON.stringify({ browserVersion, network, documentRequests, historyStops: history.stops, providerErrors: [...providerErrors] }, null, 2));
+  if (evidenceDir) await writeFile(join(evidenceDir, 'network-safe.json'), JSON.stringify({ browserVersion, network, documentRequests, historyStops: history.stops, providerErrors: [...providerErrors], cspViolationCount: cspViolations.length }, null, 2));
   console.log('M3 browser E2E PASS: password→MFA→consent→callback→profile→refresh (AT+RT rotated)→RP logout (state echoed, AT1/AT2 401, RT1/RT2 invalid_grant)→reload no data→Back/Forward (+burst) no data/no session→re-login needs password+MFA→RT revoked→refresh fails→session cleared→stay signed in: app logged out, AT 401/RT invalid_grant, next Login consent only→Back/Forward safe.');
 }
 
