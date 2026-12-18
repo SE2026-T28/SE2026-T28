@@ -1,3 +1,4 @@
+import { runBrowserStages } from './delivery-browser-mode.mjs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -110,29 +111,38 @@ try {
   console.log('S3 isolation proof: control-file system_identifier, live data_directory, startup time, and app04_test match.');
   await npmRun(['run', 'db:generate'], env);
   await npmRun(['run', 'test:safety'], env);
-  await npmRun(['run', 'db:deploy'], env);
-  await npmRun(['run', 'db:deploy'], env);
-  await npmRun(['run', 'db:diff'], env);
-  await npmRun(['test'], env);
-  console.log('S3 harness: running two fixture/registration suites concurrently.');
-  const suite = async () => {
-    const child = spawn(process.execPath, ['--test', 'dist/test/registration.test.js', 'dist/test/fixtures.test.js'], {
-      cwd: projectRoot, env, stdio: 'inherit', windowsHide: true,
-    });
-    const [code] = await once(child, 'close');
-    if (code !== 0) throw new Error('Parallel suite failed');
-  };
-  const parallel = await Promise.allSettled([suite(), suite()]);
-  if (parallel.some(result => result.status === 'rejected')) throw new Error('Parallel suites failed');
-  await npmRun(['run', 'test:headers'], env);
-  if (process.env.M3_BROWSER_E2E === '1') {
-    console.log('S3 harness: running opt-in M3 Chrome browser E2E.');
-    const browser = spawn(process.execPath, ['scripts/m3-browser-e2e.mjs'], {
-      cwd: projectRoot, env, stdio: 'inherit', windowsHide: true,
-    });
-    const [code] = await once(browser, 'close');
-    if (code !== 0) throw new Error('M3 browser E2E failed');
+  if (!process.env.PA2_ARTIFACT) {
+    await npmRun(['run', 'db:deploy'], env);
+    await npmRun(['run', 'db:deploy'], env);
+    await npmRun(['run', 'db:diff'], env);
+    await npmRun(['test'], env);
+    console.log('S3 harness: running two fixture/registration suites concurrently.');
+    const suite = async () => {
+      const child = spawn(process.execPath, ['--test', 'dist/test/registration.test.js', 'dist/test/fixtures.test.js'], {
+        cwd: projectRoot, env, stdio: 'inherit', windowsHide: true,
+      });
+      const [code] = await once(child, 'close');
+      if (code !== 0) throw new Error('Parallel suite failed');
+    };
+    const parallel = await Promise.allSettled([suite(), suite()]);
+    if (parallel.some(result => result.status === 'rejected')) throw new Error('Parallel suites failed');
+    await npmRun(['run', 'test:headers'], env);
   }
+  await runBrowserStages(process.env, {
+    artifact: async () => {
+      const child = spawn(process.execPath, ['../scripts/delivery/test-artifact.mjs'], { cwd: projectRoot, env, stdio: 'inherit', windowsHide: true });
+      const [code] = await once(child, 'close');
+      if (code !== 0) throw new Error('PA2 artifact integration failed');
+    },
+    browser: async () => {
+      console.log('S3 harness: running opt-in M3 Chrome browser E2E.');
+      const browser = spawn(process.execPath, ['scripts/m3-browser-e2e.mjs'], {
+        cwd: projectRoot, env, stdio: 'inherit', windowsHide: true,
+      });
+      const [code] = await once(browser, 'close');
+      if (code !== 0) throw new Error('M3 browser E2E failed');
+    }
+  });
   client = new pg.Client({ connectionString: url }); await client.connect();
   const { rows } = await client.query('SELECT count(*)::int AS count FROM users');
   if (rows[0].count !== 0) throw new Error('Fixture residue found');
