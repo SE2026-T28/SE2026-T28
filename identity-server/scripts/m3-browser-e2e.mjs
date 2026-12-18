@@ -120,12 +120,20 @@ async function run() {
   const authUrl = new URL('../dist/src/users/authentication.js', import.meta.url);
   const { createIntegrationTestContext } = await import(helpersUrl.href);
   const { authenticateUser } = await import(authUrl.href);
-  context = await createIntegrationTestContext(authenticateUser, clientOrigin);
+  if (process.env.PA2_ARTIFACT) {
+    if (clientPort !== 5173) throw new Error('Artifact profile requires client port5173');
+    const { createUserFixtures } = await import(helpersUrl.href);
+    const { createArtifactContext } = await import(new URL('../../scripts/delivery/artifact-context.mjs', import.meta.url));
+    context = await createArtifactContext(process.env.PA2_ARTIFACT, createUserFixtures(), async () => {
+      if (await portInUse(3000) || await portInUse(5173)) throw new Error('PA2 BLOCKED: existing process owns demo ports; never stopped');
+    });
+  } else context = await createIntegrationTestContext(authenticateUser, clientOrigin);
   const email = context.fixtures.email();
   const password = `M3-browser-${randomBytes(12).toString('hex')}`;
   let user;
   // An HTTP 200 on clientPort would not prove it is the Vite started below (a stale server could answer),
   // so refuse to start when the port is taken and later require our own child to be alive.
+  if (!process.env.PA2_ARTIFACT) {
   if (await portInUse(clientPort)) {
     throw new Error(`M3 browser E2E environment conflict: port ${clientPort} is already in use by another process. Stop that process yourself (for example a running npm run dev in client-demo) and rerun; this script does not stop processes it did not start.`);
   }
@@ -145,6 +153,7 @@ async function run() {
   // waitUntil swallows errors thrown by its check, so a dead child ends the wait and is reported after it.
   await waitUntil(async () => Boolean(viteExit) || (await fetch(clientOrigin)).status === 200, 'React Vite server');
   if (viteExit) throw new Error(`M3 browser E2E environment failure: the Vite child exited (${viteExit}) before it was confirmed ready; any HTTP answer on :${clientPort} came from another process (port conflict).`);
+  }
   const tab = await startBrowser();
   const evidenceDir = process.env.M3_EVIDENCE_DIR;
   if (evidenceDir) await mkdir(evidenceDir, { recursive: true });
@@ -301,9 +310,20 @@ async function run() {
     return consentAndProfile();
   }
   let wrongMfaChecked = false;
+  let wrongPasswordChecked = false;
   async function passwordAndMfa() {
     await screenshot('login-empty');
     if (!await tab.evaluate("getComputedStyle(document.querySelector('.auth-side')).display === 'flex'")) throw new Error('Login CSS did not apply');
+    if (process.env.PA2_ARTIFACT && !wrongPasswordChecked) {
+      wrongPasswordChecked = true;
+      const previousFailures = network.filter(entry => entry.kind === 'interaction' && entry.status === 401).length;
+      const wrongPassword = 'Wrong-' + randomBytes(16).toString('hex');
+      await tab.evaluate(`document.querySelector('input[name=email]').value = ${JSON.stringify(email)}; document.querySelector('input[name=password]').value = ${JSON.stringify(wrongPassword)}; document.querySelector('form').requestSubmit()`);
+      await waitUntil(() => tab.evaluate("document.querySelector('[role=alert]')?.textContent.includes('Email hoặc mật khẩu không chính xác')"), 'known-account wrong password rejected');
+      await waitUntil(() => network.filter(entry => entry.kind === 'interaction' && entry.status === 401).length === previousFailures + 1, 'known-account wrong-password HTTP401');
+      if (await tab.evaluate("Boolean(document.querySelector('aside code')) || new URL(location.href).searchParams.has('code')")) throw new Error('Wrong password bypassed login');
+      console.log('PA2 known-account wrong-password control PASS: HTTP401, no MFA or authorization code; valid password follows on same account');
+    }
     await tab.evaluate(`document.querySelector('input[name=email]').value = ${JSON.stringify(email)}; document.querySelector('input[name=password]').value = ${JSON.stringify(password)}; document.querySelector('form').requestSubmit()`);
     const demoCode = await waitUntil(() => tab.evaluate("document.querySelector('aside code')?.textContent"), 'mock MFA challenge');
     const prematureCode = await tab.evaluate("new URL(location.href).searchParams.has('code')");
@@ -565,6 +585,18 @@ async function run() {
   if (cspViolations.length) throw new Error(`Browser reported ${cspViolations.length} CSP violations`);
   console.log(`M3 browser E2E history: ${history.stops} stops (${history.providerStops} Provider, ${history.clientStops} React), bfcache restores of React pages: ${bfcacheRestores}, visited: ${[...history.paths].sort().join(' ')}`);
   if (evidenceDir) await writeFile(join(evidenceDir, 'network-safe.json'), JSON.stringify({ browserVersion, network, documentRequests, historyStops: history.stops, providerErrors: [...providerErrors], cspViolationCount: cspViolations.length }, null, 2));
+  if (process.env.PA2_ARTIFACT) {
+  // An explicit negative consent control on the same real services; no token may survive.
+  await tab.command('Page.navigate', { url: clientOrigin });
+  await waitUntil(() => tab.evaluate(loginEnabled), 'consent denial login ready');
+  await tab.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent === 'Login').click()");
+  await waitUntil(() => tab.evaluate("Boolean(document.querySelector('button[name=allow][value=no]'))"), 'consent denial form');
+  await tab.evaluate("document.querySelector('button[name=allow][value=no]').click()");
+  await waitUntil(() => tab.evaluate("location.origin === "+JSON.stringify(clientOrigin)+" && Boolean(document.querySelector('[role=alert]'))"), 'denied consent callback');
+  if (await storedTokens() || await hasProtectedData()) throw new Error('Denied consent established protected session');
+  if (cspViolations.length) throw new Error('CSP violation during consent denial');
+  console.log('Browser consent denial PASS: no tokens or protected data');
+  }
   console.log('M3 browser E2E PASS: password→MFA→consent→callback→profile→refresh (AT+RT rotated)→RP logout (state echoed, AT1/AT2 401, RT1/RT2 invalid_grant)→reload no data→Back/Forward (+burst) no data/no session→re-login needs password+MFA→RT revoked→refresh fails→session cleared→stay signed in: app logged out, AT 401/RT invalid_grant, next Login consent only→Back/Forward safe.');
 }
 
@@ -586,7 +618,10 @@ finally {
       if (await getPrisma().auditEvent.count({ where: { actorId: browserActorId } }) !== 0) throw new Error('Owned browser audit fixture residue');
       console.log('Browser cleanup: owned actor audit rows=0.');
     }
-  } finally { await context?.close(); }
+  } finally {
+    await context?.close();
+    if (process.env.PA2_ARTIFACT) { const { disconnectPrisma } = await import(new URL('../dist/src/db/prisma.js', import.meta.url)); await disconnectPrisma(); }
+  }
   if (profileDir) await rm(profileDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   for (const [key, value] of Object.entries(previous)) {
     if (value === undefined) delete process.env[key];

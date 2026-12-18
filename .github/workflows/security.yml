@@ -85,3 +85,84 @@ jobs:
         run: docker run --rm -v "$GITHUB_WORKSPACE:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --log-opts="--all"
       - name: Scan current source files
         run: docker run --rm -v "$GITHUB_WORKSPACE:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 dir /repo --redact
+
+  delivery:
+    needs: [applications, secrets, backend, frontend]
+    if: >-
+      ${{ success() && (github.event_name == 'pull_request' ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main')) &&
+          needs.applications.result == 'success' && needs.secrets.result == 'success' &&
+          needs.backend.result == 'success' && needs.frontend.result == 'success' &&
+          needs.applications.outputs.backend == 'true' && needs.applications.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.0'
+      - name: Verify all five CI jobs in this attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/delivery/gate.mjs verify
+      - name: Delivery infrastructure tests
+        run: node --test tests/delivery/*.test.mjs
+      - name: Build exact revision without local environment files
+        env:
+          VITE_OIDC_AUTHORITY: http://localhost:3000
+          VITE_OIDC_CLIENT_ID: app04-react-demo
+          VITE_OIDC_REDIRECT_URI: http://localhost:5173/callback
+          VITE_OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:5173/
+          VITE_OIDC_SCOPE: openid profile email api:read offline_access
+          VITE_API_RESOURCE: http://localhost:3000/api
+        run: |
+          cd identity-server
+          npm ci
+          npm run build
+          cd ../client-demo
+          npm ci
+          npm run build
+      - name: Package, extract and verify
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+          ARTIFACT_MODE: ${{ github.event_name == 'push' && 'release' || 'pr-verification' }}
+        run: |
+          node scripts/delivery/package.mjs build "$RUNNER_TEMP/pa2-stage" "$RELEASE_SHA" "$ARTIFACT_MODE"
+          node scripts/delivery/package.mjs verify "$RUNNER_TEMP/pa2-stage" "$RELEASE_SHA"
+          mkdir "$RUNNER_TEMP/pa2-release" "$RUNNER_TEMP/pa2-extracted"
+          NAME="app04-demo-${RELEASE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
+          tar -czf "$RUNNER_TEMP/pa2-release/$NAME" -C "$RUNNER_TEMP/pa2-stage" .
+          tar -xzf "$RUNNER_TEMP/pa2-release/$NAME" -C "$RUNNER_TEMP/pa2-extracted"
+          node scripts/delivery/package.mjs verify "$RUNNER_TEMP/pa2-extracted" "$RELEASE_SHA"
+          cd "$RUNNER_TEMP/pa2-release"
+          sha256sum "$NAME" > "$NAME.sha256"
+      - name: Scan staged and extracted payload
+        run: |
+          for PAYLOAD in pa2-stage pa2-extracted; do
+            docker run --rm -v "$RUNNER_TEMP/$PAYLOAD:/payload:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 dir /payload --redact
+          done
+      - name: Test actual extracted release on owned PostgreSQL and Chrome
+        working-directory: identity-server
+        env:
+          PA2_ARTIFACT: ${{ runner.temp }}/pa2-extracted
+          M3_CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:isolated -- --driver=docker --timezone=UTC
+      - name: Recheck main publication gate and clean source revision
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/delivery/gate.mjs publish
+          node scripts/delivery/package.mjs assert-release "$RUNNER_TEMP/pa2-stage" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        with:
+          name: app04-demo-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pa2-release/*
+          if-no-files-found: error
+          retention-days: 14
