@@ -134,25 +134,25 @@ async function run() {
   // An HTTP 200 on clientPort would not prove it is the Vite started below (a stale server could answer),
   // so refuse to start when the port is taken and later require our own child to be alive.
   if (!process.env.PA2_ARTIFACT) {
-  if (await portInUse(clientPort)) {
-    throw new Error(`M3 browser E2E environment conflict: port ${clientPort} is already in use by another process. Stop that process yourself (for example a running npm run dev in client-demo) and rerun; this script does not stop processes it did not start.`);
-  }
-  vite = spawn(process.execPath, [join(clientRoot, 'node_modules/vite/bin/vite.js'), '--host', 'localhost', '--port', String(clientPort), '--strictPort'], {
-    cwd: clientRoot, stdio: 'ignore', env: {
-      ...process.env,
-      VITE_OIDC_AUTHORITY: context.baseUrl,
-      VITE_OIDC_CLIENT_ID: 'app04-react-demo',
-      VITE_OIDC_REDIRECT_URI: `${clientOrigin}/callback`,
-      VITE_OIDC_POST_LOGOUT_REDIRECT_URI: `${clientOrigin}/`,
-      VITE_OIDC_SCOPE: 'openid profile email api:read offline_access',
-      VITE_API_RESOURCE: `${context.baseUrl}/api`,
-    },
-  });
-  let viteExit;
-  vite.once('exit', (code, signal) => { viteExit = `code=${code};signal=${signal ?? 'none'}`; });
-  // waitUntil swallows errors thrown by its check, so a dead child ends the wait and is reported after it.
-  await waitUntil(async () => Boolean(viteExit) || (await fetch(clientOrigin)).status === 200, 'React Vite server');
-  if (viteExit) throw new Error(`M3 browser E2E environment failure: the Vite child exited (${viteExit}) before it was confirmed ready; any HTTP answer on :${clientPort} came from another process (port conflict).`);
+    if (await portInUse(clientPort)) {
+      throw new Error(`M3 browser E2E environment conflict: port ${clientPort} is already in use by another process. Stop that process yourself (for example a running npm run dev in client-demo) and rerun; this script does not stop processes it did not start.`);
+    }
+    vite = spawn(process.execPath, [join(clientRoot, 'node_modules/vite/bin/vite.js'), '--host', 'localhost', '--port', String(clientPort), '--strictPort'], {
+      cwd: clientRoot, stdio: 'ignore', env: {
+        ...process.env,
+        VITE_OIDC_AUTHORITY: context.baseUrl,
+        VITE_OIDC_CLIENT_ID: 'app04-react-demo',
+        VITE_OIDC_REDIRECT_URI: `${clientOrigin}/callback`,
+        VITE_OIDC_POST_LOGOUT_REDIRECT_URI: `${clientOrigin}/`,
+        VITE_OIDC_SCOPE: 'openid profile email api:read offline_access',
+        VITE_API_RESOURCE: `${context.baseUrl}/api`,
+      },
+    });
+    let viteExit;
+    vite.once('exit', (code, signal) => { viteExit = `code=${code};signal=${signal ?? 'none'}`; });
+    // waitUntil swallows errors thrown by its check, so a dead child ends the wait and is reported after it.
+    await waitUntil(async () => Boolean(viteExit) || (await fetch(clientOrigin)).status === 200, 'React Vite server');
+    if (viteExit) throw new Error(`M3 browser E2E environment failure: the Vite child exited (${viteExit}) before it was confirmed ready; any HTTP answer on :${clientPort} came from another process (port conflict).`);
   }
   const tab = await startBrowser();
   const evidenceDir = process.env.M3_EVIDENCE_DIR;
@@ -586,16 +586,16 @@ async function run() {
   console.log(`M3 browser E2E history: ${history.stops} stops (${history.providerStops} Provider, ${history.clientStops} React), bfcache restores of React pages: ${bfcacheRestores}, visited: ${[...history.paths].sort().join(' ')}`);
   if (evidenceDir) await writeFile(join(evidenceDir, 'network-safe.json'), JSON.stringify({ browserVersion, network, documentRequests, historyStops: history.stops, providerErrors: [...providerErrors], cspViolationCount: cspViolations.length }, null, 2));
   if (process.env.PA2_ARTIFACT) {
-  // An explicit negative consent control on the same real services; no token may survive.
-  await tab.command('Page.navigate', { url: clientOrigin });
-  await waitUntil(() => tab.evaluate(loginEnabled), 'consent denial login ready');
-  await tab.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent === 'Login').click()");
-  await waitUntil(() => tab.evaluate("Boolean(document.querySelector('button[name=allow][value=no]'))"), 'consent denial form');
-  await tab.evaluate("document.querySelector('button[name=allow][value=no]').click()");
-  await waitUntil(() => tab.evaluate("location.origin === "+JSON.stringify(clientOrigin)+" && Boolean(document.querySelector('[role=alert]'))"), 'denied consent callback');
-  if (await storedTokens() || await hasProtectedData()) throw new Error('Denied consent established protected session');
-  if (cspViolations.length) throw new Error('CSP violation during consent denial');
-  console.log('Browser consent denial PASS: no tokens or protected data');
+    // An explicit negative consent control on the same real services; no token may survive.
+    await tab.command('Page.navigate', { url: clientOrigin });
+    await waitUntil(() => tab.evaluate(loginEnabled), 'consent denial login ready');
+    await tab.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent === 'Login').click()");
+    await waitUntil(() => tab.evaluate("Boolean(document.querySelector('button[name=allow][value=no]'))"), 'consent denial form');
+    await tab.evaluate("document.querySelector('button[name=allow][value=no]').click()");
+    await waitUntil(() => tab.evaluate("location.origin === "+JSON.stringify(clientOrigin)+" && Boolean(document.querySelector('[role=alert]'))"), 'denied consent callback');
+    if (await storedTokens() || await hasProtectedData()) throw new Error('Denied consent established protected session');
+    if (cspViolations.length) throw new Error('CSP violation during consent denial');
+    console.log('Browser consent denial PASS: no tokens or protected data');
   }
   console.log('M3 browser E2E PASS: password→MFA→consent→callback→profile→refresh (AT+RT rotated)→RP logout (state echoed, AT1/AT2 401, RT1/RT2 invalid_grant)→reload no data→Back/Forward (+burst) no data/no session→re-login needs password+MFA→RT revoked→refresh fails→session cleared→stay signed in: app logged out, AT 401/RT invalid_grant, next Login consent only→Back/Forward safe.');
 }

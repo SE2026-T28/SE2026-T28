@@ -1,3 +1,4 @@
+import { runBrowserStages } from './delivery-browser-mode.mjs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -126,13 +127,14 @@ try {
     const parallel = await Promise.allSettled([suite(), suite()]);
     if (parallel.some(result => result.status === 'rejected')) throw new Error('Parallel suites failed');
     await npmRun(['run', 'test:headers'], env);
-    }
-    if (process.env.PA2_ARTIFACT) {
+  }
+  await runBrowserStages(process.env, {
+    artifact: async () => {
       const child = spawn(process.execPath, ['../scripts/delivery/test-artifact.mjs'], { cwd: projectRoot, env, stdio: 'inherit', windowsHide: true });
       const [code] = await once(child, 'close');
       if (code !== 0) throw new Error('PA2 artifact integration failed');
-    }
-    if (process.env.M3_BROWSER_E2E === '1') {
+    },
+    browser: async () => {
       console.log('S3 harness: running opt-in M3 Chrome browser E2E.');
       const browser = spawn(process.execPath, ['scripts/m3-browser-e2e.mjs'], {
         cwd: projectRoot, env, stdio: 'inherit', windowsHide: true,
@@ -140,32 +142,33 @@ try {
       const [code] = await once(browser, 'close');
       if (code !== 0) throw new Error('M3 browser E2E failed');
     }
-    client = new pg.Client({ connectionString: url }); await client.connect();
-    const { rows } = await client.query('SELECT count(*)::int AS count FROM users');
-    if (rows[0].count !== 0) throw new Error('Fixture residue found');
-    console.log('S3 harness: remaining users=0; all managed stages PASS.');
-  } catch {
-    console.error('S3 harness FAILED. No shared/development database fallback is allowed.');
+  });
+  client = new pg.Client({ connectionString: url }); await client.connect();
+  const { rows } = await client.query('SELECT count(*)::int AS count FROM users');
+  if (rows[0].count !== 0) throw new Error('Fixture residue found');
+  console.log('S3 harness: remaining users=0; all managed stages PASS.');
+} catch {
+  console.error('S3 harness FAILED. No shared/development database fallback is allowed.');
+  process.exitCode = 1;
+} finally {
+  const failures = await cleanupSteps([
+    ['session invalidation', () => { if (existsSync(manifest)) writeFileSync(manifest, '{}'); }],
+    ['credential references', () => {
+      if (sessionEnv) for (const key of ['DATABASE_URL', 'S3_DATABASE_MANIFEST', 'S3_DATABASE_CAPABILITY']) delete sessionEnv[key];
+      password = ''; capability = '';
+    }],
+    ['client disconnect', async () => { await client?.end(); }],
+    ['manifest removal', () => { if (existsSync(manifest)) unlinkSync(manifest); }],
+    ['password file removal', () => { if (existsSync(passwordFile)) unlinkSync(passwordFile); }],
+    ['owned PostgreSQL stop', () => {
+      if (driver === 'native' && (nativeStarted || existsSync(join(data, 'postmaster.pid')))) {
+        command(tool('pg_ctl'), ['-D', data, '-m', 'fast', '-w', 'stop']);
+      }
+    }],
+    ['owned Docker cleanup', () => { if (driver === 'docker') docker.cleanup(); }],
+  ]);
+  if (failures.length) {
+    console.error(`S3 harness cleanup incomplete: ${failures.join(', ')}. Manual recovery of owned resources required.`);
     process.exitCode = 1;
-  } finally {
-    const failures = await cleanupSteps([
-      ['session invalidation', () => { if (existsSync(manifest)) writeFileSync(manifest, '{}'); }],
-      ['credential references', () => {
-        if (sessionEnv) for (const key of ['DATABASE_URL', 'S3_DATABASE_MANIFEST', 'S3_DATABASE_CAPABILITY']) delete sessionEnv[key];
-        password = ''; capability = '';
-      }],
-      ['client disconnect', async () => { await client?.end(); }],
-      ['manifest removal', () => { if (existsSync(manifest)) unlinkSync(manifest); }],
-      ['password file removal', () => { if (existsSync(passwordFile)) unlinkSync(passwordFile); }],
-      ['owned PostgreSQL stop', () => {
-        if (driver === 'native' && (nativeStarted || existsSync(join(data, 'postmaster.pid')))) {
-          command(tool('pg_ctl'), ['-D', data, '-m', 'fast', '-w', 'stop']);
-        }
-      }],
-      ['owned Docker cleanup', () => { if (driver === 'docker') docker.cleanup(); }],
-    ]);
-    if (failures.length) {
-      console.error(`S3 harness cleanup incomplete: ${failures.join(', ')}. Manual recovery of owned resources required.`);
-      process.exitCode = 1;
-    } else console.log('S3 harness: session revoked; owned instance stopped; runtime files remain Git-ignored.');
-  }
+  } else console.log('S3 harness: session revoked; owned instance stopped; runtime files remain Git-ignored.');
+}
