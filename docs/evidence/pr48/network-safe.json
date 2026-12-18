@@ -1,0 +1,671 @@
+{
+  "browserVersion": "Chrome/153.0.8010.52",
+  "network": [
+    {
+      "kind": "/assets/auth.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/registration.js",
+      "status": 200,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "registration",
+      "status": 201,
+      "mime": "application/json"
+    },
+    {
+      "kind": "/assets/auth.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/registration.js",
+      "status": 200,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "registration",
+      "status": 409,
+      "mime": "application/json"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "/assets/auth.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/interaction.js",
+      "status": 200,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 401,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "/assets/auth.css",
+      "status": 304,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/interaction.js",
+      "status": 304,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "token",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "profile",
+      "status": 204,
+      "mime": ""
+    },
+    {
+      "kind": "profile",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "token",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "profile",
+      "status": 204,
+      "mime": ""
+    },
+    {
+      "kind": "profile",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "/assets/logout.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "interaction",
+      "status": 400,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 400,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 400,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 400,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "/assets/auth.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/interaction.js",
+      "status": 200,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "/assets/auth.css",
+      "status": 304,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/interaction.js",
+      "status": 304,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "token",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "profile",
+      "status": 204,
+      "mime": ""
+    },
+    {
+      "kind": "profile",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "token",
+      "status": 400,
+      "mime": "application/json"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "/assets/auth.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/interaction.js",
+      "status": 200,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "token",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "profile",
+      "status": 204,
+      "mime": ""
+    },
+    {
+      "kind": "profile",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "/assets/logout.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/logout.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/logout.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "/assets/auth.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/interaction.js",
+      "status": 200,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "token",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "profile",
+      "status": 204,
+      "mime": ""
+    },
+    {
+      "kind": "profile",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "/assets/logout.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "interaction",
+      "status": 400,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 400,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 400,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 400,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "/assets/auth.css",
+      "status": 200,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/interaction.js",
+      "status": 200,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "text/html"
+    },
+    {
+      "kind": "/assets/auth.css",
+      "status": 304,
+      "mime": "text/css"
+    },
+    {
+      "kind": "/assets/interaction.js",
+      "status": 304,
+      "mime": "text/javascript"
+    },
+    {
+      "kind": "interaction",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "kind": "interaction",
+      "status": 400,
+      "mime": "text/html"
+    },
+    {
+      "kind": "profile",
+      "status": 401,
+      "mime": "application/json"
+    }
+  ],
+  "documentRequests": [
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "POST",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "POST",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "POST",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "POST",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "POST",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "POST",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": true
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    },
+    {
+      "method": "GET",
+      "interaction": false
+    }
+  ],
+  "historyStops": 27,
+  "providerErrors": [],
+  "cspViolationCount": 0
+}

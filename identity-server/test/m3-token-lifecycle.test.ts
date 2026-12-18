@@ -233,8 +233,9 @@ test("M3: API resource, rotated refresh, revocation and RP logout", async () => 
     const confirmation = await request(logout);
     assert.equal(confirmation.status, 200);
     const logoutHtml = await confirmation.text();
-    assert.match(logoutHtml, /You are signed out of the app/);
-    assert.match(logoutHtml, /Stay signed in to Identity Server/);
+    assert.match(logoutHtml, /Đã đăng xuất khỏi ứng dụng/);
+    assert.match(logoutHtml, /Giữ phiên tại Identity Server/);
+    assert.match(logoutHtml, /href="\/assets\/logout\.css"/);
     assert.match(logoutHtml, /form="op.logoutForm" value="yes" name="logout"/);
     const action = logoutHtml.match(/<form id="op.logoutForm" method="post" action="([^"]+)"/)?.[1];
     const xsrf = logoutHtml.match(/name="xsrf" value="([^"]+)"/)?.[1];

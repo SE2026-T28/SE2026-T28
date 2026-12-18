@@ -28,8 +28,9 @@ test("registration page is hosted by Identity Server with same-origin assets and
     assert.match(html, /name="confirmPassword"/);
     assert.match(html, /autocomplete="new-password"/);
     assert.match(html, /\/assets\/registration.js/);
+    assert.match(html, /\/assets\/auth.css/);
     assert.equal((await fetch(`${base}/assets/registration.js`)).status, 200);
-    assert.equal((await fetch(`${base}/assets/account.css`)).status, 200);
+    assert.equal((await fetch(`${base}/assets/auth.css`)).status, 200);
     assert.equal(html.includes("returnTo="), false);
   });
 });

@@ -36,13 +36,16 @@ function Shell({ wide, children }: { wide?: boolean; children: ReactNode }) {
     <main className="page">
       <div className={wide ? "card card--wide" : "card"}>
         <header className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            A4
-          </span>
-          <div>
-            <h1>APP-04 Demo Client</h1>
-            <p className="brand-sub">OpenID Connect · Authorization Code + PKCE</p>
+          <div className="brand-identity">
+            <span className="brand-mark" aria-hidden="true">
+              A4
+            </span>
+            <div>
+              <h1>APP-04 Demo Client</h1>
+              <p className="brand-sub">OpenID Connect · Authorization Code + PKCE</p>
+            </div>
           </div>
+          {wide && <span className="brand-tag">IDENTITY LAB / MVP DEMO</span>}
         </header>
         {children}
       </div>
@@ -86,43 +89,72 @@ function Dashboard({
 
   return (
     <Shell wide>
-      <p className="badge">Logged in</p>
-      <dl className="kv">
-        <dt>sub</dt>
-        <dd>{session.sub}</dd>
-        {session.email && (
-          <>
-            <dt>email</dt>
-            <dd>{session.email}</dd>
-          </>
-        )}
-      </dl>
-      <section className="panel" aria-label="Protected API profile">
-        <h2>Protected API</h2>
-        {profile.status === "loading" && <p className="loading">Loading profile…</p>}
-        {profile.status === "ok" && (
-          <dl className="kv">
-            <dt>API sub</dt>
-            <dd data-testid="api-sub">{profile.sub}</dd>
-          </dl>
-        )}
-        {profile.status === "forbidden" && <p className="notice notice-alert" role="alert">{PROFILE_MESSAGES.forbidden}</p>}
-        {profile.status === "error" && (
-          <>
-            <p className="notice notice-alert" role="alert">
-              {PROFILE_MESSAGES.error}
-            </p>
-            <button type="button" className="btn btn-secondary" onClick={() => setAttempt((n) => n + 1)}>
-              Retry
-            </button>
-          </>
-        )}
-      </section>
-      <div className="actions">
-        <button type="button" className="btn btn-secondary" onClick={onLogout}>
-          Logout
-        </button>
+      <div className="dashboard-intro">
+        <div>
+          <p className="eyebrow">PHIÊN LÀM VIỆC / ĐÃ XÁC THỰC</p>
+          <p className="badge">Logged in</p>
+          <h2>Đăng nhập thành công</h2>
+          <p className="muted">Ứng dụng đã kiểm tra phiên OIDC và đang truy cập API thay mặt tài khoản của bạn.</p>
+        </div>
+        <div className="identity-emblem" aria-hidden="true"><span>✓</span></div>
       </div>
+      <div className="section-heading">
+        <div><p className="eyebrow">01 / LUỒNG XÁC THỰC</p><h3>Các bước trong luồng demo</h3></div>
+        <p>API chỉ nhận request khi Access Token hợp lệ.</p>
+      </div>
+      <ol className="flow" aria-label="Luồng đăng nhập và truy cập API">
+        <li className="is-complete">Đăng nhập</li>
+        <li>Xác thực MFA (khi được yêu cầu)</li>
+        <li>Cấp quyền (khi được yêu cầu)</li>
+        <li className={profile.status === "ok" ? "is-complete" : ""}>Truy cập API</li>
+      </ol>
+      <div className="dashboard-grid">
+        <section className="panel info-card" aria-label="Tài khoản hiện tại">
+          <p className="card-index">IDENTITY / 01</p>
+          <h3>Tài khoản hiện tại</h3>
+          <p className="panel-description">Thông tin của phiên đã được ứng dụng xác minh.</p>
+          {session.email && <p className="account-email">{session.email}</p>}
+          <details className="technical-details">
+            <summary>Chi tiết kỹ thuật</summary>
+            <dl className="kv">
+              <dt>sub</dt>
+              <dd>{session.sub}</dd>
+            </dl>
+          </details>
+        </section>
+        <section className="panel info-card" aria-label="Protected API profile">
+          <p className="card-index">RESOURCE / 02</p>
+          <h2>Protected API</h2>
+          <p className="panel-description">Access Token cho phép đọc hồ sơ từ API được bảo vệ.</p>
+          {profile.status === "loading" && <p className="loading">Loading profile…</p>}
+          {profile.status === "ok" && (
+            <>
+              <p className="api-success">API đã xác nhận đúng tài khoản đang đăng nhập.</p>
+              <dl className="kv">
+                <dt>API sub</dt>
+                <dd data-testid="api-sub">{profile.sub}</dd>
+              </dl>
+            </>
+          )}
+          {profile.status === "forbidden" && <p className="notice notice-alert" role="alert">{PROFILE_MESSAGES.forbidden}</p>}
+          {profile.status === "error" && (
+            <>
+              <p className="notice notice-alert" role="alert">{PROFILE_MESSAGES.error}</p>
+              <button type="button" className="btn btn-secondary" onClick={() => setAttempt((n) => n + 1)}>
+                Retry
+              </button>
+            </>
+          )}
+        </section>
+      </div>
+      <section className="session-footer" aria-label="Quản lý phiên">
+        <div>
+          <p className="eyebrow">02 / QUẢN LÝ PHIÊN</p>
+          <h3>Kết thúc phiên an toàn</h3>
+          <p className="action-help">Ứng dụng sẽ thử thu hồi token, xóa phiên trên thiết bị và hỏi bạn có muốn kết thúc phiên Identity Server. Nếu bước nào thất bại, trang sẽ hiển thị trạng thái tương ứng.</p>
+        </div>
+        <button type="button" className="btn btn-secondary" onClick={onLogout}>Logout</button>
+      </section>
     </Shell>
   );
 }
@@ -303,25 +335,42 @@ function Home({ initialSession }: { initialSession?: Session }) {
     );
   }
   return (
-    <Shell>
-      {notice && <LoggedOutNotice kind={notice} />}
-      <p className="lead">Đăng nhập qua Identity Server để xem hồ sơ từ API được bảo vệ.</p>
-      {error && (
-        <p className="notice notice-alert" role="alert">
-          Login failed: {error}
-        </p>
-      )}
-      <div className="actions">
-        {notice === "clear_failed" && (
-          <button type="button" className="btn btn-secondary" onClick={doLogout} disabled={pending}>
-            Retry logout
-          </button>
-        )}
-        <button type="button" className="btn btn-primary" onClick={doLogin} disabled={pending}>
-          Login
-        </button>
-        <RegistrationLink />
+    <Shell wide>
+      <div className="home-hero">
+        <div className="home-copy">
+          <p className="eyebrow">SE2026-T28 / OIDC IDENTITY SERVER</p>
+          <h2>Một lần xác thực.<br /><span>Nhiều lớp bảo vệ.</span></h2>
+          <p className="lead">Đăng nhập qua Identity Server để xem hồ sơ từ API được bảo vệ.</p>
+          <p className="hero-detail">Theo dõi hành trình từ đăng nhập, MFA và cấp quyền đến khi ứng dụng nhận được dữ liệu của đúng tài khoản.</p>
+          {notice && <LoggedOutNotice kind={notice} />}
+          {error && <p className="notice notice-alert" role="alert">Login failed: {error}</p>}
+          <div className="actions">
+            {notice === "clear_failed" && (
+              <button type="button" className="btn btn-secondary" onClick={doLogout} disabled={pending}>Retry logout</button>
+            )}
+            <button type="button" className="btn btn-primary" onClick={doLogin} disabled={pending}>Login</button>
+            <RegistrationLink />
+          </div>
+          <p className="hero-caption">Tài khoản được tạo tại Identity Server. Ứng dụng mẫu không nhận mật khẩu của bạn.</p>
+        </div>
+        <div className="system-map" aria-label="Sơ đồ luồng đăng nhập OIDC">
+          <div className="map-head">SƠ ĐỒ HỆ THỐNG <span>APP-04</span></div>
+          <div className="map-node"><span className="map-node-icon">01</span><div><strong>Ứng dụng React</strong><small>Yêu cầu đăng nhập qua OIDC</small></div></div>
+          <div className="map-connector" aria-hidden="true" />
+          <div className="map-node map-node-primary"><span className="map-node-icon">02</span><div><strong>Identity Server</strong><small>Mật khẩu · MFA · Consent</small></div></div>
+          <div className="map-connector" aria-hidden="true" />
+          <div className="map-node"><span className="map-node-icon">03</span><div><strong>Protected API</strong><small>Kiểm Access Token trước khi trả dữ liệu</small></div></div>
+          <div className="map-foot">Authorization Code + PKCE <span>↗</span></div>
+        </div>
       </div>
+      <section className="capabilities" aria-label="Những chức năng có thể thử">
+        <div className="section-heading"><div><p className="eyebrow">KHÁM PHÁ BẢN DEMO</p><h3>Những gì bạn có thể kiểm chứng</h3></div></div>
+        <div className="capability-grid">
+          <article><span>01 /</span><h4>Đăng ký & xác thực</h4><p>Tạo tài khoản, đăng nhập và hoàn thành bước MFA trên Identity Server.</p></article>
+          <article><span>02 /</span><h4>Cấp quyền truy cập</h4><p>Đồng ý quyền cho ứng dụng rồi dùng Access Token gọi API bảo vệ.</p></article>
+          <article><span>03 /</span><h4>Phiên & đăng xuất</h4><p>Làm mới token, thu hồi quyền và kiểm tra dữ liệu không xuất hiện lại sau logout.</p></article>
+        </div>
+      </section>
     </Shell>
   );
 }

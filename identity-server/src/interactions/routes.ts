@@ -55,7 +55,17 @@ function validToken(actual: unknown, expected: string): boolean {
 }
 
 function consentPage(uid: string, clientId: string, scope: string, token: string) {
-  return page("Cấp quyền", `<p>Ứng dụng ${escapeHtml(clientId)} yêu cầu: ${escapeHtml(scope)}</p><form method="post" action="/interaction/${encodeURIComponent(uid)}/consent"><input type="hidden" name="csrf" value="${token}"><button name="allow" value="yes" type="submit">Đồng ý</button><button name="allow" value="no" type="submit">Từ chối</button></form>`);
+  const descriptions: Record<string, string> = {
+    openid: "Xác nhận danh tính tài khoản của bạn",
+    profile: "Đọc thông tin hồ sơ cơ bản",
+    email: "Đọc địa chỉ email",
+    "api:read": "Đọc dữ liệu từ API được bảo vệ",
+    offline_access: "Duy trì quyền truy cập bằng refresh token",
+  };
+  const permissions = scope.split(/\s+/).filter(Boolean).map(item =>
+    `<li><code>${escapeHtml(item)}</code><span>${escapeHtml(descriptions[item] ?? "Quyền do ứng dụng yêu cầu")}</span></li>`
+  ).join("");
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Cấp quyền — APP-04</title><link rel="stylesheet" href="/assets/auth.css"><script defer src="/assets/interaction.js"></script></head><body><main><aside class="auth-side" aria-label="Giới thiệu Identity Server"><div class="brand"><span class="brand-mark">A4</span><span>APP-04 Identity Server</span></div><div><h2>Bạn kiểm soát quyền truy cập.</h2><p>Kiểm tra các quyền ứng dụng yêu cầu trước khi tiếp tục.</p></div><span class="side-foot">OPENID CONNECT / CONSENT</span></aside><section class="auth-content" aria-label="Yêu cầu cấp quyền"><p class="eyebrow">Bước 03 / Quyền truy cập</p><h1>Cấp quyền</h1><p class="intro">Ứng dụng <strong>${escapeHtml(clientId)}</strong> muốn sử dụng tài khoản của bạn.</p><h2 class="permission-title">Các quyền được yêu cầu</h2><ul class="permissions">${permissions}</ul><p class="consent-note">Chọn Từ chối nếu bạn không muốn tiếp tục đăng nhập vào ứng dụng này.</p><form class="consent-actions" method="post" action="/interaction/${encodeURIComponent(uid)}/consent"><input type="hidden" name="csrf" value="${escapeHtml(token)}"><button name="allow" value="yes" type="submit">Đồng ý</button><button class="secondary" name="allow" value="no" type="submit">Từ chối</button></form></section></main></body></html>`;
 }
 
 export function interactionRouter(provider: Provider, authenticateUser?: AuthenticateUser, audit?: InteractionAudit, clientHome = "/"): Router {
