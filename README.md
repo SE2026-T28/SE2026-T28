@@ -42,3 +42,7 @@ SE2026-T28 - 4 members
 Đăng ký bằng API chỉ là hướng dẫn kỹ thuật bổ sung trong [README-A1](identity-server/README-A1.md). Xem [phạm vi thay đổi và kiểm chứng](docs/final-demo-improvements.md). Đây không phải phê duyệt triển khai production hoặc kết luận nghiệm thu M3/M4.
 
 Xem [hướng dẫn Identity Server](identity-server/README.md) để cài đặt, cấu hình PostgreSQL/khóa và chạy React demo. [Checklist M4-OIDC](docs/m4-oidc-quang.md) ghi các test, lệnh kiểm chứng, cách lưu evidence và giới hạn hiện tại.
+
+## Continuous Delivery (PA2)
+
+[Artifact demo độc lập](docs/continuous-delivery.md), không phải production deployment.
