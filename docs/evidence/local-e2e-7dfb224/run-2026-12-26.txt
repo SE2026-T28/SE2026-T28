@@ -1,0 +1,697 @@
+Started: 2026-12-26T00:16:15+07:00
+Commit: 7dfb22442f5d9be74cec006bae3bfec60231771e
+git status --porcelain: []
+Node: v24.22.0; npm: 11.19.1; node seen by npm scripts: v24.22.0
+
+$ npm ci --no-audit --no-fund
+
+added 70 packages in 21s
+[exit code 0]
+
+$ npm test
+
+> client-demo@0.1.0 test
+> vitest run
+
+
+ RUN  v5.0.4 <checkout>/client-demo
+
+
+ Test Files  7 passed (7)
+      Tests  189 passed (189)
+   Start at  00:16:38
+   Duration  4.75s (tests 45%, environment 38%, import 11%, transform 6%)
+
+[exit code 0]
+
+$ npm run build
+
+> client-demo@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v8.3.7 building client environment for production...
+transforming...
+✓ 70 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.41 kB │ gzip:  0.28 kB
+dist/assets/index-BAGjKWPK.css    9.66 kB │ gzip:  2.93 kB
+dist/assets/index-Bz4iGTBT.js   329.05 kB │ gzip: 98.83 kB
+
+✓ built in 151ms
+[exit code 0]
+
+$ npm ci --no-audit --no-fund
+
+added 273 packages in 56s
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   @prisma/engines@7.10.1 (postinstall: node scripts/postinstall.js)
+npm warn install-scripts   argon2@0.45.1 (install: cross-env ZERO_AR_DATE=1 node-gyp-build)
+npm warn install-scripts   prisma@7.10.1 (preinstall: node scripts/preinstall-entry.js)
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+[exit code 0]
+
+M3_BROWSER_E2E=1
+
+$ npm run test:isolated -- --driver=native
+
+> app04-identity-server@0.1.0 test:isolated
+> node scripts/run-isolated-tests.mjs --driver=native
+
+S3 harness: creating new native PostgreSQL instance.
+S3 owned server TimeZone=Asia/Bangkok; Prisma sessions must independently use UTC.
+S3 isolation proof: control-file system_identifier, live data_directory, startup time, and app04_test match.
+
+> app04-identity-server@0.1.0 db:generate
+> node scripts/prisma-command.mjs generate
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+
+✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 66ms
+
+
+> app04-identity-server@0.1.0 test:safety
+> npm run build && node --test dist/test/database-safety.test.js
+
+
+> app04-identity-server@0.1.0 prebuild
+> node scripts/check-node.cjs
+
+
+> app04-identity-server@0.1.0 build
+> tsc -p tsconfig.json
+
+✔ DB-SAFE-01: URL policy accepts loopback app04_test but does not certify isolation (1.0391ms)
+✔ DB-SAFE-02: refuses unsafe names, hosts, overrides and production without leaking the URL (2.3012ms)
+✔ DB-SAFE-03: pre-migration command refuses unsafe configuration before database work (140.1219ms)
+✔ DB-SAFE-04: direct Prisma migrate deploy also refuses unsafe database in config (1013.2354ms)
+✔ DB-SAFE-05: controlled Prisma plans lock config and reject every target override (4.1218ms)
+✔ DB-SAFE-06: wrapper overrides and direct db push/execute fail before any engine write (2023.6561ms)
+✔ DB-SAFE-07: development workflow is explicit, local app04 only; no development connection is made (3.0001ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3292.4168
+
+> app04-identity-server@0.1.0 db:deploy
+> node scripts/prisma-command.mjs deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": PostgreSQL database "app04_test", schema "public" at "127.0.0.1:51652"
+
+5 migrations found in prisma/migrations
+
+Applying migration `20261022000000_create_users`
+Applying migration `20261116000000_oidc_artifacts`
+Applying migration `20261120000000_create_audit_events`
+Applying migration `20261120000000_oidc_revoked_grants`
+Applying migration `20261121000000_mfa_mock_challenges`
+
+┌─────────────────────────────────────────────────────────┐
+│  Update available 7.10.1 -> 8.0.1                       │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261022000000_create_users/
+    └─ migration.sql
+  └─ 20261116000000_oidc_artifacts/
+    └─ migration.sql
+  └─ 20261120000000_create_audit_events/
+    └─ migration.sql
+  └─ 20261120000000_oidc_revoked_grants/
+    └─ migration.sql
+  └─ 20261121000000_mfa_mock_challenges/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> app04-identity-server@0.1.0 db:deploy
+> node scripts/prisma-command.mjs deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": PostgreSQL database "app04_test", schema "public" at "127.0.0.1:51652"
+
+5 migrations found in prisma/migrations
+
+
+No pending migrations to apply.
+
+> app04-identity-server@0.1.0 db:diff
+> node scripts/prisma-command.mjs diff
+
+Loaded Prisma config from prisma.config.ts.
+
+No difference detected.
+
+
+> app04-identity-server@0.1.0 pretest
+> node scripts/check-test-database.mjs
+
+S3 managed PostgreSQL identity verified.
+
+> app04-identity-server@0.1.0 test
+> npm run build && node --test dist/test/*.test.js
+
+
+> app04-identity-server@0.1.0 prebuild
+> node scripts/check-node.cjs
+
+
+> app04-identity-server@0.1.0 build
+> tsc -p tsconfig.json
+
+▶ S2 persists only validated audit events on owned PostgreSQL
+  ✔ insert and read seven event types, UUID and timestamptz (835.687ms)
+  ✔ sensitive inputs never reach audit storage (15.5577ms)
+  ✔ database enforces event/outcome/object constraints (1032.973ms)
+  ✔ real database failure is controlled (114.4341ms)
+✔ S2 persists only validated audit events on owned PostgreSQL (2752.7665ms)
+✔ shutdown keeps the database available until a pending audit write finishes (2.8249ms)
+✔ shutdown still disconnects when audit drain fails (1.9916ms)
+▶ S2 audit validates inputs before writes and never exposes sensitive data
+  ✔ callers cannot extend the runtime allowlists (1.8427ms)
+  ✔ accepts login.success (3.4899ms)
+  ✔ accepts login.failure (0.6435ms)
+  ✔ accepts mfa.success (0.4381ms)
+  ✔ accepts mfa.failure (1.6189ms)
+  ✔ accepts token.issued (0.9758ms)
+  ✔ accepts token.revoked (4.1641ms)
+  ✔ accepts logout.completed (0.4621ms)
+  ✔ nullable fields and empty metadata (3.9976ms)
+  ✔ revocation failure records no successful revocation (0.9482ms)
+  ✔ rejects non-enumerable event key password (0.4231ms)
+  ✔ rejects non-enumerable metadata key password (0.239ms)
+  ✔ rejects non-enumerable event key otp (1.9157ms)
+  ✔ rejects non-enumerable metadata key otp (0.2276ms)
+  ✔ rejects non-enumerable event key authorizationCode (0.1838ms)
+  ✔ rejects non-enumerable metadata key authorizationCode (0.3696ms)
+  ✔ rejects non-enumerable event key access_token (0.2298ms)
+  ✔ rejects non-enumerable metadata key access_token (0.2304ms)
+  ✔ rejects non-enumerable event key refresh_token (0.1641ms)
+  ✔ rejects non-enumerable metadata key refresh_token (0.1929ms)
+  ✔ rejects non-enumerable event key cookie (0.1674ms)
+  ✔ rejects non-enumerable metadata key cookie (0.185ms)
+  ✔ rejects non-enumerable event key Authorization (0.1021ms)
+  ✔ rejects non-enumerable metadata key Authorization (0.1537ms)
+  ✔ rejects non-enumerable event key secret (0.1009ms)
+  ✔ rejects non-enumerable metadata key secret (0.2155ms)
+  ✔ rejects non-enumerable event key __proto__ (0.1138ms)
+  ✔ rejects non-enumerable metadata key __proto__ (0.1115ms)
+  ✔ rejects non-enumerable event key constructor (0.104ms)
+  ✔ rejects non-enumerable metadata key constructor (0.1105ms)
+  ✔ rejects non-enumerable event key prototype (0.1331ms)
+  ✔ rejects non-enumerable metadata key prototype (0.2109ms)
+  ✔ rejects event Symbol keys (0.2676ms)
+  ✔ rejects event accessors without invoking them (0.3032ms)
+  ✔ rejects metadata Symbol keys (0.185ms)
+  ✔ rejects metadata accessors without invoking them (0.1592ms)
+  ✔ copies validated non-enumerable allowed data properties (0.4311ms)
+  ✔ rejects hidden scope-array key password (0.3507ms)
+  ✔ rejects hidden scope-array key Symbol(sensitive) (0.2199ms)
+  ✔ rejects scope-array prototype pollution (0.3564ms)
+  ✔ rejects inherited prototype pollution and keeps Object.prototype clean (0.2966ms)
+  ✔ rejects null input without writing (0.195ms)
+  ✔ rejects array input without writing (0.4557ms)
+  ✔ rejects class instance without writing (0.143ms)
+  ✔ rejects unknown event without writing (0.23ms)
+  ✔ rejects oversized event without writing (0.122ms)
+  ✔ rejects unknown outcome without writing (0.5229ms)
+  ✔ rejects mismatched outcome without writing (0.7061ms)
+  ✔ rejects invalid actor without writing (0.3249ms)
+  ✔ rejects oversized actor without writing (0.1441ms)
+  ✔ rejects numeric actor without writing (0.1433ms)
+  ✔ rejects invalid correlation without writing (0.1715ms)
+  ✔ rejects oversized correlation without writing (0.126ms)
+  ✔ rejects unknown client without writing (0.1347ms)
+  ✔ rejects oversized client without writing (0.1989ms)
+  ✔ rejects unknown reason without writing (0.1529ms)
+  ✔ rejects oversized reason without writing (0.2453ms)
+  ✔ rejects caller timestamp without writing (0.2601ms)
+  ✔ rejects caller id without writing (0.233ms)
+  ✔ rejects array metadata without writing (0.1187ms)
+  ✔ rejects null metadata without writing (0.1038ms)
+  ✔ rejects wrong event metadata without writing (0.2331ms)
+  ✔ rejects nested metadata without writing (0.1815ms)
+  ✔ rejects sensitive non-enumerable allowed field without writing (0.1591ms)
+  ✔ rejects bad attempt count without writing (0.118ms)
+  ✔ rejects fractional attempts without writing (0.1176ms)
+  ✔ rejects excessive attempts without writing (0.1149ms)
+  ✔ rejects nonfinite attempts without writing (0.1689ms)
+  ✔ rejects prototype key without writing (0.1142ms)
+  ✔ rejects oversized metadata without writing (0.0958ms)
+  ✔ rejects invalid token kind without writing (0.1154ms)
+  ✔ rejects invalid grant without writing (0.0984ms)
+  ✔ rejects unknown scopes without writing (0.1478ms)
+  ✔ rejects scope string without writing (0.1037ms)
+  ✔ rejects duplicate scopes without writing (0.1359ms)
+  ✔ rejects wrong boolean without writing (0.1171ms)
+  ✔ rejects unconfirmed success without writing (0.1166ms)
+  ✔ rejects false revocation on failure without writing (0.0928ms)
+  ✔ rejects ID Token revocation without writing (0.0996ms)
+  ✔ rejects logout failure without writing (0.098ms)
+  ✔ rejects logout revocation inference without writing (0.1133ms)
+  ✔ rejects invalid MFA method without writing (0.102ms)
+  ✔ rejects sensitive metadata password without writing (0.1105ms)
+  ✔ rejects sensitive top-level password without writing (0.1128ms)
+  ✔ rejects sensitive metadata otp without writing (0.1228ms)
+  ✔ rejects sensitive top-level otp without writing (0.1242ms)
+  ✔ rejects sensitive metadata authorizationCode without writing (0.1199ms)
+  ✔ rejects sensitive top-level authorizationCode without writing (0.0912ms)
+  ✔ rejects sensitive metadata access_token without writing (0.1036ms)
+  ✔ rejects sensitive top-level access_token without writing (0.0877ms)
+  ✔ rejects sensitive metadata refresh_token without writing (0.165ms)
+  ✔ rejects sensitive top-level refresh_token without writing (0.4328ms)
+  ✔ rejects sensitive metadata cookie without writing (0.1336ms)
+  ✔ rejects sensitive top-level cookie without writing (0.1406ms)
+  ✔ rejects sensitive metadata Authorization without writing (0.1093ms)
+  ✔ rejects sensitive top-level Authorization without writing (0.2022ms)
+  ✔ rejects sensitive metadata secret without writing (0.1131ms)
+  ✔ rejects sensitive top-level secret without writing (0.1678ms)
+  ✔ rejects sensitive metadata message without writing (0.1155ms)
+  ✔ rejects sensitive top-level message without writing (0.1067ms)
+  ✔ rejects sensitive metadata url without writing (0.1474ms)
+  ✔ rejects sensitive top-level url without writing (0.1261ms)
+  ✔ metadata copied before asynchronous persistence (0.4994ms)
+  ✔ scope accessors cannot change values between validation and persistence (0.8897ms)
+  ✔ writer failure returns fixed result and no console diagnostics (1.6205ms)
+✔ S2 audit validates inputs before writes and never exposes sensitive data (72.7356ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ tra cứu user thành công bằng ID và chỉ trả dữ liệu công khai (1751.9185ms)
+✔ tra cứu user thành công bằng email đã trim và chuẩn hóa chữ thường (768.7183ms)
+✔ trả null khi tra cứu ID không tồn tại hoặc rỗng (4.9568ms)
+✔ trả null khi tra cứu email không tồn tại hoặc sai định dạng (5.0146ms)
+✔ authenticateUser trả account { id, email } khi mật khẩu chính xác (1361.2282ms)
+✔ authenticateUser trả null khi mật khẩu sai (781.911ms)
+✔ authenticateUser trả null khi email không tồn tại (385.7392ms)
+✔ authenticateUser trả null khi email sai định dạng hoặc mật khẩu ngoài policy (0.6994ms)
+✔ DB-SAFE-01: URL policy accepts loopback app04_test but does not certify isolation (3.1603ms)
+✔ DB-SAFE-02: refuses unsafe names, hosts, overrides and production without leaking the URL (4.9856ms)
+✔ DB-SAFE-03: pre-migration command refuses unsafe configuration before database work (721.2738ms)
+✔ DB-SAFE-04: direct Prisma migrate deploy also refuses unsafe database in config (3476.5169ms)
+✔ DB-SAFE-05: controlled Prisma plans lock config and reject every target override (10.5965ms)
+✔ DB-SAFE-06: wrapper overrides and direct db push/execute fail before any engine write (7797.0207ms)
+✔ DB-SAFE-07: development workflow is explicit, local app04 only; no development connection is made (6.3878ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ registration page is hosted by Identity Server with same-origin assets and password confirmation (256.0967ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ expired interaction GET has a fixed friendly recovery page, not INVALID_JSON (85.5015ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ expired native POST redirects to credential-free GET; enhanced POST gets safe recovery HTML (244.733ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ malformed Registration JSON still has its original API error contract (24.0218ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ registered application error handler preserves JSON parse failure status and redacts details (22.7722ms)
+✔ registered application error handler preserves non-JSON bad request status and redacts details (18.3723ms)
+✔ registered application error handler preserves real server failure status and redacts details (56.9971ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+✔ same-origin registration emits no new CORS grant; enhanced completion preserves CSRF and Provider authorization (5231.829ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ Discovery publishes the agreed issuer and public-client endpoints (759.8301ms)
+✔ Local configuration rejects a mismatched client origin (1.449ms)
+✔ OIDC adapter encryption key is distinct from every cookie signing key (0.7776ms)
+✔ OIDC storage and cookie keys are required at startup (0.7189ms)
+✔ Production configuration is rejected while storage and keys are development-only (0.5222ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ FIXTURE-01: independent runs never delete each other's records; cleanup is idempotent (4804.5874ms)
+✔ FIXTURE-02: finally cleans fixtures after an assertion failure following registration (1203.2378ms)
+✔ FIXTURE-03: allocation/new work cannot race with cleanup; concurrent cleanup joins one deletion (3.1597ms)
+✔ FIXTURE-04: cleanup drains a delayed registration that writes then fails, preserving another scope (1828.4747ms)
+✔ FIXTURE-05: deletion failure preserves the owned snapshot for a safe retry (0.8464ms)
+✔ HARNESS-DOCKER: recover owned container after ETIMEDOUT (5.7983ms)
+✔ HARNESS-DOCKER: recover owned container after create failed after daemon allocated container (1.1429ms)
+✔ HARNESS-DOCKER: failure before creation leaves nothing to remove (0.4725ms)
+✔ HARNESS-DOCKER: reject foreign label/name/image/ID and still remove an owned candidate (1.1994ms)
+✔ HARNESS-CLEANUP: unlink failures do not prevent revocation or either shutdown step (1.0567ms)
+✔ HARNESS-CLEANUP: failed invalidation/disconnect/stop still attempt removal and later steps (0.6824ms)
+✔ isolated harness rejects unknown, duplicate and unsafe timezone arguments before provisioning (6367.2892ms)
+✔ login and MFA audit share a correlation without treating MFA as completed login (5.5413ms)
+✔ audit storage failure cannot change a completed interaction (2.7976ms)
+✔ rejected Provider completion never writes login.success (1.0401ms)
+✔ background MFA expiry records a failure without an interaction UID (0.6032ms)
+✔ interaction transport shows safe 500 application/json error without false expiry or retry (59.0846ms)
+✔ interaction transport shows safe 500 text/html error without false expiry or retry (2.0159ms)
+✔ interaction transport shows safe 403 text/plain error without false expiry or retry (1.748ms)
+✔ interaction transport shows safe 409 text/plain error without false expiry or retry (4.148ms)
+✔ interaction transport shows safe 400 text/plain error without false expiry or retry (9.0938ms)
+✔ interaction network failure does not claim expiry, resubmit or expose exception (7.9076ms)
+✔ interaction rejects missing redirect without navigation (3.5467ms)
+✔ interaction rejects foreign redirect without navigation (1.8636ms)
+✔ interaction rejects wrong-path redirect without navigation (2.0893ms)
+✔ interaction preserves trusted 400 HTML recovery/login/limit page (2.5299ms)
+✔ interaction preserves trusted 401 HTML recovery/login/limit page (2.1321ms)
+✔ interaction preserves trusted 429 HTML recovery/login/limit page (1.5898ms)
+✔ interaction follows only successful same-origin auth completion (2.8539ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ valid S256 request reaches login interaction; unavailable auth cannot create a session (999.0389ms)
+oidc-provider NOTICE: default renderError function called, you SHOULD change it in order to customize the look of the error page.
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ missing PKCE, plain PKCE and wrong redirect URI are rejected (53.0012ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ failed login attempts are limited for an interaction even after form reload (276.4322ms)
+✔ CSRF token from one interaction cannot be submitted with another browser cookie (71.3855ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ expired CSRF form token is rejected before password verification (55.784ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ completed login interaction rejects replay of its CSRF token (66.3045ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ simultaneous login submissions claim one interaction and allow retry after bad credentials (59.723ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ simultaneous successful login submissions finish an interaction at most once (74.2449ms)
+Unhandled request error
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ authentication backend error releases the interaction for a later retry (65.0067ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ concurrent interactions reserve the email limit before authentication completes (299.7867ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ expired in-flight claim cannot finish interaction or consume replacement form (102.4173ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ expired failed login still counts against email and IP limits (199.0506ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ IP limit counts concurrent attempts with different email addresses (1245.5947ms)
+✔ Unicode CSRF values are rejected without reaching Authentication (77.1228ms)
+✔ ISOLATION-01: managed instance is live; missing, wrong-capability, wrong-target and wrong-system-id proofs fail (2158.7721ms)
+✔ lifecycle logging: startup preserves cleanup and redacts exceptions (4701.9851ms)
+✔ lifecycle logging: disconnect preserves cleanup and redacts exceptions (4133.7976ms)
+✔ lifecycle logging: startup-cleanup preserves cleanup and redacts exceptions (2426.4198ms)
+✔ lifecycle logging: http-close preserves cleanup and redacts exceptions (2072.8303ms)
+✔ lifecycle logging: drain preserves cleanup and redacts exceptions (1965.8569ms)
+✔ lifecycle logging: healthy preserves cleanup and redacts exceptions (1335.6218ms)
+✔ login page post tới interaction login và gửi CSRF token cùng credentials (2.3804ms)
+✔ login page URL-encode uid and HTML-escape CSRF token (0.6342ms)
+✔ login page displays expired interaction error without exposing credentials (0.3123ms)
+✔ login page requires interaction uid and a CSRF token (1.0126ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ O1 rejects an authorization request without PKCE (154.0117ms)
+✔ O1 rejects a PKCE method other than S256 (7.8342ms)
+oidc-provider NOTICE: default renderError function called, you SHOULD change it in order to customize the look of the error page.
+✔ O1 does not redirect to an unregistered callback (8.3048ms)
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+✔ O1 accepts a valid S256 request up to interaction, without issuing a code (448.4909ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+oidc-provider NOTICE: default ttl.Session function called, you SHOULD change it in order to define the expiration for Session artifacts.
+oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+oidc-provider NOTICE: default features.revocation.allowedPolicy function called, you SHOULD change it in order to to check whether the caller is authorized to revoke the token.
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ F-04 T1: revoking only the consumed RT1 kills rotated RT2/AT2 (same grant) (6241.5785ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ F-04 T2: full client logout sequence with stale RT1/id_token1 leaves nothing alive (2474.4644ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ F-04 T3: revocation request fails, end_session alone (stale id_token1) still kills RT2/AT2 (1854.75ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ F-04 T4: no refresh at all, revocation fails, end_session alone kills unconsumed RT1/AT1 (1693.8217ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ F-04 T5: logout 'No, stay signed in' also revokes the client grant (1532.7799ms)
+✔ F-04 T6: RESIDUAL RISK PIN - abandoned logout confirmation leaves tokens alive (1073.9151ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+oidc-provider NOTICE: default ttl.Session function called, you SHOULD change it in order to define the expiration for Session artifacts.
+oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ M3 password login requires a bound, one-time MFA challenge before Provider issues a code (7026.3369ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ M3 replacing a pending MFA challenge on one interaction with another user never returns 500 (2062.659ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ M4 expired MFA challenge cannot finish Provider interaction (1629.2983ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ M4 invalid MFA submissions lock challenge, invalidate CSRF, and clear browser binding (1763.1909ms)
+✔ M4 concurrent MFA POST submissions complete one Provider interaction at most once (1293.533ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+oidc-provider NOTICE: default ttl.Session function called, you SHOULD change it in order to define the expiration for Session artifacts.
+oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default features.revocation.allowedPolicy function called, you SHOULD change it in order to to check whether the caller is authorized to revoke the token.
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ M3: API resource, rotated refresh, revocation and RP logout (7599.821ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ concurrent HTTP refresh that reads a consumed snapshot revokes the winner chain (2168.1514ms)
+ℹ F02_REPLAY snapshots=fresh,consumed pair=200,400 continuation=400 profile=401 fence=true grantArtifacts=0
+✔ controlled refresh atomic claim keeps the winner usable; sequential replay still revokes (1894.106ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ concurrent challenge creation for one account leaves one pending and preserves attempt state (3899.7826ms)
+✔ concurrent challenge creation for one interaction leaves one active pending row (86.1277ms)
+✔ repeated concurrent creation rounds preserve one pending challenge invariant (231.2094ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ challenge stores HMAC hashes only and returns a safe public view (4472.1652ms)
+✔ challenge is bound to the interaction and browser context; user identity stays server-side (49.6958ms)
+✔ successful verification consumes the challenge atomically and rejects replay (139.778ms)
+✔ wrong-code limit survives a new interaction and blocks challenge creation (152.8886ms)
+✔ interaction handoff never finishes Provider before valid MFA (64.8881ms)
+✔ rejected Provider handoff keeps MFA consumed and requires a new interaction (68.8929ms)
+✔ synchronous Provider handoff throw is converted to a safe restart result (36.8685ms)
+✔ expired challenge is persisted as EXPIRED and cannot verify (28.6047ms)
+✔ cleanup expires pending rows and the safe MFA page never exposes hashes (20.5629ms)
+✔ MFA mock and demo-code exposure are restricted to explicitly enabled local/test (1.5403ms)
+✔ MFA browser binding cookie is opaque, HttpOnly and rejects duplicates (2.7147ms)
+✔ PostgreSQL adapter persists lookup, expiry, atomic consume and grant revocation (4741.1634ms)
+✔ Provider audit hooks map completed operations to safe events (9.7503ms)
+✔ audit persistence failure cannot alter an already completed Provider operation (1.4915ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+oidc-provider NOTICE: default ttl.Session function called, you SHOULD change it in order to define the expiration for Session artifacts.
+oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+▶ registered account completes login, consent and one-use S256 code
+  ✔ M2-04a (70.9088ms)
+  ✔ M2-04b (79.3228ms)
+✔ registered account completes login, consent and one-use S256 code (6544.4871ms)
+ℹ M2-04a: status=400 oauthError=invalid_grant tokenPresent=false
+ℹ M2-04a positive: status=200 tokenPresent=true
+ℹ M2-04b: status=400 oauthError=invalid_grant tokenPresent=false
+ℹ M2-04b positive: status=200 tokenPresent=true
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ S1 normal application mounts protected profile before Provider (2233.4124ms)
+oidc-provider WARNING: a quick start development-only in-memory adapter is used, you MUST change it in order to not lose all stateful provider data upon restart and to be able to share these between processes
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+oidc-provider NOTICE: default ttl.AccessToken function called, you SHOULD change it in order to define the expiration for AccessToken artifacts.
+▶ S1 opaque Provider models enforce token, Grant, account and redaction
+  ✔ valid opaque token returns only account UUID (28.7358ms)
+  ✔ S3-35 lowercase Bearer scheme accepts a valid token (9.6038ms)
+  ✔ S3-34 duplicate Authorization headers reject valid credentials (35.3369ms)
+  ✔ missing token (6.3964ms)
+oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+  ✔ unknown token (6.1462ms)
+  ✔ valid signed ID Token rejected as bearer (16.1545ms)
+  ✔ wrong authentication scheme (3.6363ms)
+  ✔ query token never authenticates (9.3466ms)
+  ✔ S3-13 verifier detects a test-only query-acceptance regression (22.0385ms)
+  ✔ expired token (9.7474ms)
+  ✔ wrong audience (6.799ms)
+  ✔ UserInfo token without API audience (9.5317ms)
+  ✔ multiple audiences (2.8316ms)
+  ✔ missing Grant (2.7273ms)
+  ✔ missing account (2.8022ms)
+  ✔ scope substring is insufficient (6.12ms)
+  ✔ no API scope (20.8925ms)
+  ✔ wrong client (3.4915ms)
+  ✔ Grant account mismatch (2.8114ms)
+  ✔ Grant client mismatch (2.6971ms)
+  ✔ expired Grant (2.7363ms)
+  ✔ Grant no longer authorizes API scope (5.1918ms)
+  ✔ revoked Access Token (7.8954ms)
+  ✔ revoked Grant invalidates still stored Access Token (7.283ms)
+  ✔ allowed React origin and Authorization preflight (11.1594ms)
+  ✔ dependency failure is redacted and never authorizes (4.9664ms)
+  ✔ deleted account is rejected (31.2037ms)
+✔ S1 opaque Provider models enforce token, Grant, account and redaction (4021.2556ms)
+ℹ S3-13 GREEN: headerStatus=200 queryStatus=401 tokenReflected=false
+ℹ S3-13 controlled RED: headerStatus=200 queryStatus=200 expected=401 regressionDetected=true
+✔ registration UI validates email, length and confirmation before any request (5.9413ms)
+✔ registration UI sends only API fields once, blocks duplicates, clears secrets and shows success without login (5.8398ms)
+✔ registration UI handles HTTP 400 with fixed text and can be submitted again (9.8413ms)
+✔ registration UI handles HTTP 409 with fixed text and can be submitted again (2.1958ms)
+✔ registration UI handles HTTP 500 with fixed text and can be submitted again (2.57ms)
+✔ registration UI handles unavailable backend without exposing exception detail (12.7806ms)
+✔ registration UI aborts an unresponsive request once and releases the submit guard (3.207ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ đăng ký thành công, lưu Argon2id và không trả password hash (2029.2433ms)
+✔ từ chối email trùng, không phân biệt chữ hoa/thường (748.2837ms)
+✔ từ chối email sai định dạng (7.3049ms)
+✔ từ chối mật khẩu ngắn hơn 8 ký tự (5.9082ms)
+✔ hai request đồng thời cùng email chỉ tạo một người dùng (391.7209ms)
+✔ Registration CORS chỉ cho phép origin của React demo (7.602ms)
+✔ Registration accepts configured React origin (156.8171ms)
+✔ Registration rejects untrusted POST origin (5.9594ms)
+✔ Registration permits server-to-server POST without Origin and sends no CORS grant (220.7136ms)
+▶ S3 audit scope ownership and client reconnection
+  ✔ S3-31 parallel writes and exact audit cleanup (953.3123ms)
+  ✔ S3-32 audit survives Prisma client reconnection (628.6274ms)
+✔ S3 audit scope ownership and client reconnection (2167.7882ms)
+ℹ S3-32: auditRows=8 sameIds=true providerRestartTested=false
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+oidc-provider NOTICE: default ttl.Session function called, you SHOULD change it in order to define the expiration for Session artifacts.
+oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+▶ S3 real HTTP code security, expiry and error redaction
+  ✔ S3-01 S256 positive control (782.8863ms)
+  ✔ S3-02 missing code (15.5533ms)
+  ✔ S3-03 unissued code (16.4585ms)
+  ✔ S3-04 replay of successfully exchanged code (324.822ms)
+  ✔ S3-07 redirect binding with same-code positive control (198.4002ms)
+  ✔ S3-05 unused code expires with real elapsed time (77265.4617ms)
+✔ S3 real HTTP code security, expiry and error redaction (81946.5591ms)
+ℹ S3-01: status=200 tokenPresent=true
+ℹ S3-02: status=400 oauthError=invalid_request tokenPresent=false
+ℹ S3-03: status=400 oauthError=invalid_grant tokenPresent=false
+ℹ S3-04 first: status=200 tokenPresent=true
+ℹ S3-04 replay: status=400 oauthError=invalid_grant tokenPresent=false
+ℹ S3-07: status=400 oauthError=invalid_grant tokenPresent=false
+ℹ S3-07 control: status=200 tokenPresent=true
+ℹ S3-05: status=400 oauthError=invalid_grant tokenPresent=false
+ℹ S3-05 fresh control: status=200 tokenPresent=true
+ℹ S3-05: elapsedAtLeast77Seconds=true codePreviouslyUsed=false
+✔ logging assertions detect synthetic token leaks in either stream without echoing values (7.9268ms)
+✔ token manifest requires issued tokens and covers optional refresh ID Token presence (3.128ms)
+M4_SECRET_TOKEN_COVERAGE codeIDToken=true;refreshAccessToken=true;refreshTokenRotation=true;refreshIDTokenPresent=true
+✔ process stdout and stderr omit real authentication, MFA and Provider secrets (7511.3552ms)
+✔ Security headers for configured issuer http://localhost:3000 (50.539ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ Security headers for configured issuer https://identity.example.test (17.8336ms)
+✔ HTTP headers configuration rejects non-local issuers (3.865ms)
+✔ Integrated registration and health routes keep S4 headers and A1 CORS (37.1142ms)
+✔ Prisma connections preserve SQL and Node instants on every connection and reconnect (1872.1829ms)
+✔ Prisma refuses URI startup options instead of allowing them to override UTC (392.4599ms)
+ℹ tests 297
+ℹ suites 0
+ℹ pass 297
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 87053.5441
+S3 harness: running two fixture/registration suites concurrently.
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ FIXTURE-01: independent runs never delete each other's records; cleanup is idempotent (1545.1696ms)
+✔ FIXTURE-01: independent runs never delete each other's records; cleanup is idempotent (1592.3783ms)
+✔ FIXTURE-02: finally cleans fixtures after an assertion failure following registration (556.0262ms)
+✔ FIXTURE-03: allocation/new work cannot race with cleanup; concurrent cleanup joins one deletion (2.0879ms)
+✔ FIXTURE-02: finally cleans fixtures after an assertion failure following registration (543.4655ms)
+✔ FIXTURE-03: allocation/new work cannot race with cleanup; concurrent cleanup joins one deletion (1.415ms)
+✔ FIXTURE-04: cleanup drains a delayed registration that writes then fails, preserving another scope (885.3596ms)
+✔ FIXTURE-05: deletion failure preserves the owned snapshot for a safe retry (0.9229ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ đăng ký thành công, lưu Argon2id và không trả password hash (466.0786ms)
+✔ từ chối email trùng, không phân biệt chữ hoa/thường (252.2952ms)
+✔ từ chối email sai định dạng (8.2104ms)
+✔ từ chối mật khẩu ngắn hơn 8 ký tự (7.7321ms)
+✔ hai request đồng thời cùng email chỉ tạo một người dùng (241.7669ms)
+✔ Registration CORS chỉ cho phép origin của React demo (10.5552ms)
+✔ Registration accepts configured React origin (110.4891ms)
+✔ Registration rejects untrusted POST origin (4.3106ms)
+✔ Registration permits server-to-server POST without Origin and sends no CORS grant (114.0754ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4063.9764
+✔ FIXTURE-04: cleanup drains a delayed registration that writes then fails, preserving another scope (885.4932ms)
+✔ FIXTURE-05: deletion failure preserves the owned snapshot for a safe retry (0.7283ms)
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✔ đăng ký thành công, lưu Argon2id và không trả password hash (516.9881ms)
+✔ từ chối email trùng, không phân biệt chữ hoa/thường (228.816ms)
+✔ từ chối email sai định dạng (4.5371ms)
+✔ từ chối mật khẩu ngắn hơn 8 ký tự (6.2334ms)
+✔ hai request đồng thời cùng email chỉ tạo một người dùng (256.1657ms)
+✔ Registration CORS chỉ cho phép origin của React demo (10.1678ms)
+✔ Registration accepts configured React origin (99.0055ms)
+✔ Registration rejects untrusted POST origin (6.8381ms)
+✔ Registration permits server-to-server POST without Origin and sends no CORS grant (97.654ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4225.6174
+
+> app04-identity-server@0.1.0 pretest:headers
+> node scripts/check-test-database.mjs
+
+S3 managed PostgreSQL identity verified.
+
+> app04-identity-server@0.1.0 test:headers
+> node --test ../tests/security/check-headers.test.mjs && node ../tests/security/server-headers.mjs
+
+✔ Header checker accepts expected headers and rejects missing/unsafe headers (967.3796ms)
+✔ Header checker requires an explicit URL (64.8322ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1201.7975
+Header checks passed. This does not validate full CSP compatibility or browser flows.
+S3 harness: running opt-in M3 Chrome browser E2E.
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+Browser: Chrome/159.0.8154.113; owned frontend port=5173
+Registration browser PASS: invalid email/password/confirmation blocked before HTTP; offline request fails safely; valid API201 persisted; double submit one write; duplicate API409; no automatic login; desktop/mobile layout.
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+oidc-provider NOTICE: default ttl.Session function called, you SHOULD change it in order to define the expiration for Session artifacts.
+oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+Browser stage PASS: new account login/MFA/consent/callback/profile
+oidc-provider NOTICE: default features.revocation.allowedPolicy function called, you SHOULD change it in order to to check whether the caller is authorized to revoke the token.
+Browser history coverage after logout: capturedProviderEntries=1; visitedProviderDuringHistory=true
+Browser history coverage final: capturedProviderEntries=1; visitedProviderDuringHistory=true
+Browser stage PASS: wrong MFA rejected; correct MFA accepted; consent refusal leaves no protected session.
+M3 browser E2E history: 27 stops (6 Provider, 21 React), bfcache restores of React pages: 10, visited: client/ client/dashboard provider/interaction/:uid provider/session/end
+M3 browser E2E PASS: password→MFA→consent→callback→profile→refresh (AT+RT rotated)→RP logout (state echoed, AT1/AT2 401, RT1/RT2 invalid_grant)→reload no data→Back/Forward (+burst) no data/no session→re-login needs password+MFA→RT revoked→refresh fails→session cleared→stay signed in: app logged out, AT 401/RT invalid_grant, next Login consent only→Back/Forward safe.
+Browser cleanup: owned actor audit rows=0.
+S3 harness: remaining users=0; all managed stages PASS.
+S3 harness: session revoked; owned instance stopped; runtime files remain Git-ignored.
+[exit code 0]
+
+git status --porcelain after run: [ M identity-server/src/generated/prisma/browser.ts
+ M identity-server/src/generated/prisma/client.ts
+ M identity-server/src/generated/prisma/commonInputTypes.ts
+ M identity-server/src/generated/prisma/enums.ts
+ M identity-server/src/generated/prisma/internal/class.ts
+ M identity-server/src/generated/prisma/internal/prismaNamespace.ts
+ M identity-server/src/generated/prisma/internal/prismaNamespaceBrowser.ts
+ M identity-server/src/generated/prisma/models.ts
+ M identity-server/src/generated/prisma/models/AuditEvent.ts
+ M identity-server/src/generated/prisma/models/OidcArtifact.ts
+ M identity-server/src/generated/prisma/models/OidcRevokedGrant.ts
+ M identity-server/src/generated/prisma/models/User.ts]
+Finished: 2026-12-26T00:21:34+07:00
+Overall exit code: 0
